@@ -53,8 +53,8 @@ def kinds(report: dict) -> set[str]:
 
 def test_untouched_data_verifies(alice: Tenant) -> None:
     report = verify(alice)
-    # organisation, repository, three evidence records
-    assert (report["ok"], report["entries"], report["evidence_records"]) == (True, 5, 3)
+    # organisation, repository, four evidence records, ten control results
+    assert (report["ok"], report["entries"], report["evidence_records"]) == (True, 16, 4)
 
 
 def test_member_changes_are_chained(sign_up: SignUp, alice: Tenant) -> None:
@@ -81,7 +81,7 @@ def test_member_changes_are_chained(sign_up: SignUp, alice: Tenant) -> None:
         ("UPDATE evidence SET outcome = 'not_found'", "evidence_changed"),
         ("DELETE FROM evidence", "evidence_missing"),
         ("DELETE FROM audit_entries WHERE seq = 3", "sequence_gap"),
-        ("DELETE FROM audit_entries WHERE seq = 5", "head_mismatch"),
+        ("DELETE FROM audit_entries WHERE seq = 16", "head_mismatch"),
         ("UPDATE audit_entries SET actor = NULL WHERE seq = 2", "entry_changed"),
         ("UPDATE audit_entries SET payload = '{}' WHERE seq = 3", "payload_changed"),
     ],
@@ -116,17 +116,18 @@ def test_exported_checkpoint_catches_a_consistent_truncation(
 ) -> None:
     exported = sign(alice).json()
     assert sign(alice).json() == exported  # same position is not signed twice
-    assert verify(alice, exported)["anchored_to"] == 5
+    assert verify(alice, exported)["anchored_to"] == 16
 
-    # A careful attacker removes the last record, its entry, the head and the stored checkpoint.
+    # A careful attacker removes every result and the last record, then repairs the head.
+    owner_db.execute("DELETE FROM evaluations")
     owner_db.execute(
         "DELETE FROM evidence WHERE id::text = "
-        "(SELECT payload->>'evidence_id' FROM audit_entries WHERE seq = 5)"
+        "(SELECT payload->>'evidence_id' FROM audit_entries WHERE seq = 6)"
     )
-    owner_db.execute("DELETE FROM audit_entries WHERE seq = 5")
+    owner_db.execute("DELETE FROM audit_entries WHERE seq > 5")
     owner_db.execute(
-        "UPDATE audit_chain_heads SET seq = 4, head_hash = "
-        "(SELECT entry_hash FROM audit_entries WHERE seq = 4)"
+        "UPDATE audit_chain_heads SET seq = 5, head_hash = "
+        "(SELECT entry_hash FROM audit_entries WHERE seq = 5)"
     )
     owner_db.execute("DELETE FROM checkpoints")
 
@@ -190,7 +191,7 @@ def test_migration_adopts_evidence_collected_before_the_chain(
     command.upgrade(config, "head")
     # The downgrade removed the group grants along with the tables; upgrade restores them.
     export = alice.user.client.get(f"{alice.base}/integrity/chain").json()
-    assert [e["event_type"] for e in export["entries"]] == ["evidence.adopted"] * 3
+    assert [e["event_type"] for e in export["entries"]] == ["evidence.adopted"] * 4
     assert verify(alice)["ok"]
 
 
@@ -206,4 +207,4 @@ def test_simultaneous_writers_cannot_fork_the_chain(alice: Tenant) -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(write, range(40)))
     report = verify(alice)
-    assert (report["ok"], report["entries"]) == (True, 45)
+    assert (report["ok"], report["entries"]) == (True, 56)

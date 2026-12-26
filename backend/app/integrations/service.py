@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.controls import service as controls
 from app.evidence import service as evidence
 from app.evidence.schemas import Outcome
 from app.integrations.github import collector
@@ -130,6 +131,7 @@ def collect(
     good = sum(seen.outcome is Outcome.COLLECTED for seen in observations)
     run.status = "succeeded" if good == len(observations) else "partial" if good else "failed"
     run.finished_at = datetime.now(UTC)
+    controls.evaluate_run(db, org_id, actor_id, asset.id, run.id)
     db.commit()
     logger.info("collection_finished org=%s run=%s status=%s", org_id, run.id, run.status)
     return run, {seen.evidence_type: str(seen.outcome) for seen in observations}

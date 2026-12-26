@@ -1,5 +1,6 @@
 """Turn GitHub replies into observations. See docs/04-controls-and-github.md."""
 
+import base64
 import json
 import re
 from collections.abc import Callable
@@ -11,8 +12,9 @@ import httpx
 
 from app.evidence.schemas import Observation, Outcome
 from app.integrations.github import client as github
+from app.integrations.github import workflows
 
-COLLECTOR_VERSION = "github-public/1"
+COLLECTOR_VERSION = "github-public/2"
 SCHEMA_VERSION = 1
 
 _OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})"
@@ -111,6 +113,57 @@ def _observe(
     )
 
 
+MAX_WORKFLOWS = 10
+
+
+def _workflows(http: httpx.Client, base: str) -> Observation:
+    """One record listing the actions each workflow uses. File contents are not stored."""
+    path = f"{base}/contents/.github/workflows"
+    collected_at = datetime.now(UTC)
+    reply = github.get(http, path)
+    outcome = _outcome(reply)
+    normalised: dict[str, Any] = {}
+    if outcome is Outcome.COLLECTED:
+        try:
+            names = sorted(
+                str(entry["name"])
+                for entry in reply.body
+                if entry["type"] == "file" and str(entry["name"]).endswith((".yml", ".yaml"))
+            )
+            files = []
+            for name in names[:MAX_WORKFLOWS]:
+                reply = github.get(http, f"{path}/{quote(name, safe='')}")
+                outcome = _outcome(reply)
+                if outcome is not Outcome.COLLECTED:
+                    break
+                source = base64.b64decode(reply.body["content"])
+                files.append(
+                    {
+                        "path": f".github/workflows/{name}",
+                        "blob_sha": str(reply.body["sha"]),
+                        "uses": workflows.references(source),
+                    }
+                )
+            else:
+                normalised = {"files": files, "truncated": len(names) > MAX_WORKFLOWS}
+        except (KeyError, TypeError, ValueError):
+            outcome = Outcome.ERROR
+    return Observation(
+        evidence_type="github.workflows",
+        source_uri=f"{github.API}{path}",
+        collected_at=collected_at,
+        collector_version=COLLECTOR_VERSION,
+        schema_version=SCHEMA_VERSION,
+        http_status=reply.status,
+        outcome=outcome,
+        # What was extracted is what gets kept.
+        raw_redacted=json.dumps(normalised, separators=(",", ":"), sort_keys=True).encode()
+        if normalised
+        else b"",
+        normalised=normalised,
+    )
+
+
 def collect(http: httpx.Client, full_name: str) -> list[Observation]:
     if not FULL_NAME.fullmatch(full_name):
         raise ValueError("not a repository name")
@@ -125,4 +178,5 @@ def collect(http: httpx.Client, full_name: str) -> list[Observation]:
         _observe(
             http, "github.branch_rules", f"{base}/rules/branches/{branch}?per_page=100", _rules
         ),
+        _workflows(http, base),
     ]

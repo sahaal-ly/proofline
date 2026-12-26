@@ -86,8 +86,8 @@ export function Integrity({ organisation }: { organisation: Organisation }) {
                 {report.ok ? "No problems found" : `${report.problem_count} problem(s) found`}
               </p>
               <p className="text-zinc-400">
-                Checked {report.entries} chain entries, {report.evidence_records} evidence records
-                and {report.stored_checkpoints} stored checkpoints at{" "}
+                Checked {report.entries} chain entries, {report.evidence_records} evidence records,{" "}
+                {report.evaluations} control results and {report.stored_checkpoints} stored checkpoints at{" "}
                 {new Date(report.verified_at).toLocaleString()}.
               </p>
               <p className="text-zinc-400">

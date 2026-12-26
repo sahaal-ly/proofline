@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -78,6 +78,39 @@ class Checked:
     changed: list[str]  # which parts no longer match their hashes
 
 
+def _changed(record: Evidence) -> list[str]:
+    pairs = (
+        ("response", integrity.sha256_hex(record.raw_redacted), record.raw_sha256),
+        ("normalised data", _digest(record.normalised), record.normalised_sha256),
+        ("record details", _digest(record_fields(record)), record.record_sha256),
+    )
+    return [name for name, now, stored in pairs if now != stored]
+
+
+@dataclass(frozen=True)
+class RunRecord:
+    id: uuid.UUID
+    evidence_type: str
+    outcome: str
+    normalised: dict[str, Any]
+    collected_at: datetime
+    intact: bool
+
+
+def for_run(db: Session, org_id: uuid.UUID, run_id: uuid.UUID) -> list[RunRecord]:
+    """One run's records as stored, each checked against its own hashes."""
+    db.flush()
+    query = (
+        select(Evidence)
+        .where(Evidence.org_id == org_id, Evidence.run_id == run_id)
+        .execution_options(populate_existing=True)
+    )
+    return [
+        RunRecord(r.id, r.evidence_type, r.outcome, r.normalised, r.collected_at, not _changed(r))
+        for r in db.execute(query).scalars()
+    ]
+
+
 def check_all(db: Session, org_id: uuid.UUID) -> Iterator[Checked]:
     """Recompute every record's hashes from what the database holds now."""
     query = (
@@ -87,13 +120,7 @@ def check_all(db: Session, org_id: uuid.UUID) -> Iterator[Checked]:
         .execution_options(yield_per=50, populate_existing=True)
     )
     for record in db.execute(query).scalars():
-        pairs = (
-            ("response", integrity.sha256_hex(record.raw_redacted), record.raw_sha256),
-            ("normalised data", _digest(record.normalised), record.normalised_sha256),
-            ("record details", _digest(record_fields(record)), record.record_sha256),
-        )
-        changed = [name for name, now, stored in pairs if now != stored]
-        yield Checked(record.id, record.record_sha256, changed)
+        yield Checked(record.id, record.record_sha256, _changed(record))
 
 
 def _digest(value: Any) -> str | None:

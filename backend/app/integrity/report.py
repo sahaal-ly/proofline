@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.controls import service as controls
 from app.evidence import service as evidence
 from app.integrity import chain, service, signing
 from app.integrity.chain import Problem
@@ -86,6 +87,28 @@ def _check_evidence(
     return count, problems
 
 
+def _check_evaluations(
+    db: Session, org_id: uuid.UUID, links: list[chain.Link]
+) -> tuple[int, list[Problem]]:
+    chained = {
+        str(link.payload.get("evaluation_id")): str(link.payload.get("evaluation_sha256"))
+        for link in links
+        if link.event_type == "evaluation.recorded"
+    }
+    count, problems = 0, []
+    for evaluation_id, digest in controls.digests(db, org_id):
+        count += 1
+        expected = chained.pop(evaluation_id, None)
+        if expected is None:
+            problems.append(Problem("evaluation_not_chained", "a control result has no entry"))
+        elif expected != digest:
+            problems.append(Problem("evaluation_changed", "a control result was altered"))
+    problems += [
+        Problem("evaluation_missing", "a chained control result no longer exists") for _ in chained
+    ]
+    return count, problems
+
+
 def verify(
     db: Session,
     org_id: uuid.UUID,
@@ -103,6 +126,8 @@ def verify(
 
     records, evidence_problems = _check_evidence(db, org_id, links)
     problems += evidence_problems
+    evaluations, evaluation_problems = _check_evaluations(db, org_id, links)
+    problems += evaluation_problems
 
     stored = checkpoints(db, org_id)
     anchored_to = None
@@ -122,6 +147,7 @@ def verify(
         verified_at=datetime.now(UTC),
         entries=len(links),
         evidence_records=records,
+        evaluations=evaluations,
         stored_checkpoints=len(stored),
         anchored_to=anchored_to,
         problem_count=len(problems),

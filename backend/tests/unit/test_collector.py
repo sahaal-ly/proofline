@@ -14,12 +14,13 @@ def answer(response: httpx.Response) -> httpx.Client:
     return fixtures.client(lambda _: response)
 
 
-def test_collects_three_kinds_of_evidence() -> None:
+def test_collects_four_kinds_of_evidence() -> None:
     seen = collector.collect(fixtures.client(), NAME)
     assert [(s.evidence_type, s.outcome) for s in seen] == [
         ("github.repository", Outcome.COLLECTED),
         ("github.default_branch", Outcome.COLLECTED),
         ("github.branch_rules", Outcome.COLLECTED),
+        ("github.workflows", Outcome.COLLECTED),
     ]
     assert seen[1].normalised == {"name": "release/1", "protected": True}
     assert [r["type"] for r in seen[2].normalised["rules"]] == ["deletion", "non_fast_forward"]
@@ -86,3 +87,35 @@ def test_names_that_could_change_the_request_are_refused(name: str) -> None:
 
 def test_canonical_json_ignores_key_order() -> None:
     assert integrity.canonical_json({"b": 1, "a": 2}) == b'{"a":2,"b":1}'
+
+
+def workflows_only(override: fixtures.Override) -> Outcome:
+    seen = collector.collect(fixtures.client(override), NAME)[-1]
+    assert seen.evidence_type == "github.workflows"
+    if seen.outcome is not Outcome.COLLECTED:
+        assert (seen.normalised, seen.raw_redacted) == ({}, b"")
+    return seen.outcome
+
+
+def test_one_unreadable_workflow_file_spoils_the_whole_record() -> None:
+    def file_reply(response: httpx.Response) -> fixtures.Override:
+        return lambda r: response if r.url.path.endswith("ci.yml") else None
+
+    assert workflows_only(file_reply(httpx.Response(403, json={}))) is Outcome.FORBIDDEN
+    assert workflows_only(file_reply(httpx.Response(200, json={}))) is Outcome.ERROR
+    broken = httpx.Response(200, json={"sha": "x", "content": "am9iczogWw=="})
+    assert workflows_only(file_reply(broken)) is Outcome.ERROR
+
+
+def test_more_workflows_than_the_limit_is_marked_truncated() -> None:
+    def many(request: httpx.Request) -> httpx.Response | None:
+        if request.url.path.endswith("/workflows"):
+            names = [{"name": f"w{n}.yml", "type": "file"} for n in range(11)]
+            return httpx.Response(200, json=names)
+        if "/workflows/w" in request.url.path:
+            return httpx.Response(200, json={"sha": "x", "content": "am9iczoge30="})
+        return None
+
+    seen = collector.collect(fixtures.client(many), NAME)[-1]
+    assert seen.normalised["truncated"] is True
+    assert len(seen.normalised["files"]) == collector.MAX_WORKFLOWS

@@ -31,6 +31,7 @@ class Report(BaseModel):
     verified_at: datetime
     entries: int
     evidence_records: int
+    evaluations: int
     stored_checkpoints: int
     # Highest position covered by the checkpoint the caller supplied, if it passed.
     anchored_to: int | None

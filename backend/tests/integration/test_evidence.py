@@ -53,7 +53,7 @@ def test_collect_stores_evidence_with_verifiable_hashes(
 ) -> None:
     run = alice.collect(alice.add()).json()
     assert run["status"] == "succeeded"
-    assert alice.evidence()["total"] == 3
+    assert alice.evidence()["total"] == 4
 
     cursor = owner_db.cursor(row_factory=psycopg.rows.dict_row)
     for row in cursor.execute("SELECT * FROM evidence").fetchall():
@@ -75,7 +75,7 @@ def test_detail_filters_and_paging(alice: Tenant) -> None:
     assert detail["normalised"] == {"name": "release/1", "protected": True}
     assert detail["source_uri"].startswith("https://api.github.com/repos/")
     assert len(alice.evidence(limit=2)["items"]) == 2
-    assert len(alice.evidence(limit=2, offset=2)["items"]) == 1
+    assert len(alice.evidence(limit=2, offset=2)["items"]) == 2
     assert alice.evidence(outcome="forbidden")["total"] == 0
 
 
@@ -99,7 +99,7 @@ def test_collection_has_a_cooldown(alice: Tenant) -> None:
     asset = alice.add()
     assert alice.collect(asset).status_code == 201
     assert alice.collect(asset).status_code == 429
-    assert alice.evidence()["total"] == 3
+    assert alice.evidence()["total"] == 4
 
 
 def test_stopping_keeps_evidence_and_can_be_resumed(alice: Tenant) -> None:
@@ -108,7 +108,7 @@ def test_stopping_keeps_evidence_and_can_be_resumed(alice: Tenant) -> None:
     path = f"{alice.base}/repositories/{asset}"
     assert alice.user.client.delete(path).status_code == 204
     assert alice.collect(asset).status_code == 404
-    assert alice.evidence()["total"] == 3
+    assert alice.evidence()["total"] == 4
     assert alice.add() == asset
 
 

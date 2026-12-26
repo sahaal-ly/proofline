@@ -1,5 +1,6 @@
 """FIXTURE DATA. Hand-written, shaped like GitHub's public API. Never used by the application."""
 
+import base64
 from collections.abc import Callable
 
 import httpx
@@ -23,6 +24,16 @@ RULES = [
     {"type": "deletion", "ruleset_id": 1},
 ]
 
+PINNED = "a" * 40
+WORKFLOW = f"""
+jobs:
+  build:
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fixture-vendor/tool@{PINNED}
+      - run: echo FIXTURE-CANARY-SECRET
+"""
+
 Override = Callable[[httpx.Request], httpx.Response | None]
 
 
@@ -38,6 +49,11 @@ def client(override: Override | None = None) -> httpx.Client:
             base: REPOSITORY,
             f"{base}/branches/release%2F1": BRANCH,
             f"{base}/rules/branches/release%2F1": RULES,
+            f"{base}/contents/.github/workflows": [{"name": "ci.yml", "type": "file"}],
+            f"{base}/contents/.github/workflows/ci.yml": {
+                "sha": "b" * 40,
+                "content": base64.b64encode(WORKFLOW.encode()).decode(),
+            },
         }
         if path in routes:
             return httpx.Response(200, json=routes[path])

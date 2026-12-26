@@ -90,8 +90,29 @@ export type IntegrityReport = {
   verified_at: string;
   entries: number;
   evidence_records: number;
+  evaluations: number;
   stored_checkpoints: number;
   anchored_to: number | null;
   problem_count: number;
   problems: { kind: string; detail: string; seq: number | null; evidence_id: string | null }[];
+};
+
+export type ControlResult = {
+  asset_id: string;
+  asset_name: string;
+  status: string;
+  last_determinate_status: string | null;
+  reason: string;
+  evaluated_at: string | null;
+  evidence_ids: string[];
+};
+export type Control = {
+  id: string;
+  title: string;
+  iso_refs: string[];
+  severity: string;
+  remediation: string;
+  automated: boolean;
+  status: string;
+  results: ControlResult[];
 };

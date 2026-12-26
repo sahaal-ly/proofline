@@ -43,7 +43,7 @@ export function Repositories({ organisation }: { organisation: Organisation }) {
       <Card title="Public GitHub repositories">
         <p className="mb-4 text-sm text-zinc-400">
           Reads public data only, without a token. GitHub limits this to 60 requests an hour from
-          your network, and one collection uses up to 3.
+          your network, and one collection uses one request per workflow file plus 4, up to 14.
         </p>
         {repositories.isPending && <p className="text-sm text-zinc-400">Loading repositories</p>}
         <Problem error={repositories.error ?? collect.error ?? stop.error} />

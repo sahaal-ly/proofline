@@ -192,4 +192,34 @@ describe("App", () => {
       );
     });
   });
+
+  it("shows each control's status, reason and evidence, and filters by status", async () => {
+    const base = { iso_refs: ["8.4"], severity: "high", remediation: "Fixture fix.", automated: true };
+    const result = {
+      asset_id: "a1", asset_name: "fixture/repo", last_determinate_status: "FAIL",
+      reason: "Fixture reason.", evaluated_at: null, evidence_ids: ["e1"],
+    };
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/controls": [
+        200,
+        [
+          { ...base, id: "PL-GH-01", title: "Stale one", status: "STALE_EVIDENCE",
+            results: [{ ...result, status: "STALE_EVIDENCE" }] },
+          { ...base, id: "PL-GH-05", title: "Unbuilt one", status: "NOT_TESTED",
+            automated: false, results: [] },
+        ],
+      ],
+    });
+    show("/controls");
+    expect(await screen.findByText("Fixture reason.")).toBeTruthy();
+    expect(screen.getByText("was FAIL")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Evidence 1" })).toBeTruthy();
+    expect(screen.getByText(/Not automated yet/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Filter by status"), {
+      target: { value: "NOT_TESTED" },
+    });
+    expect(screen.queryByText("Stale one")).toBeNull();
+    expect(screen.getByText("Unbuilt one")).toBeTruthy();
+  });
 });

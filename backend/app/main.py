@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from app import health
+from app.controls.router import router as controls_router
 from app.core.config import get_settings
 from app.core.http import reject_cross_origin_writes, validation_error
 from app.core.security_headers import add_security_headers
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
         repositories_router,
         evidence_router,
         integrity_router,
+        controls_router,
     ):
         app.include_router(router, prefix="/api")
     return app
