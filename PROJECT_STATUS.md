@@ -3,11 +3,11 @@
 Last updated: 2026-12-26
 
 ## Current phase
-Phase 2, repository and development environment. CI result on GitHub: pending.
+Phase 2, repository and development environment: **complete**.
 
 ## Completed
 - Phase 1 design (approved).
-- Backend health service, frontend status page, Docker Compose stack.
+- Phase 2: public repository, health service, status page, Docker Compose stack, CI.
 
 ## Incomplete
 - Phases 3-12: authentication, organisations, evidence, integrity, controls, GitHub
@@ -25,6 +25,8 @@ Phase 2, repository and development environment. CI result on GitHub: pending.
 - Frontend: 4 passed; type check and build succeeded.
 - `pip-audit` and `npm audit`: no known vulnerabilities.
 - Stack: readiness returned 200, then 503 with the database stopped.
+- GitHub Actions: backend, frontend, secrets and stack jobs passed on the first commit.
+- Fresh clone: stack started and readiness returned 200.
 
 ## Decisions
 - Phase 1 design approved: GitHub-only MVP, modular monolith, cookie sessions, row-level
