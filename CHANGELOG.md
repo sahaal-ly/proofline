@@ -19,6 +19,10 @@
 - Verification of evidence, chain and checkpoints; Ed25519-signed checkpoints.
 - Chain export and an offline checkpoint verifier.
 - Integrity screen.
+- Rules engine and ten controls; five evaluated from public data, five reported as NOT_TESTED.
+- Workflow file collection (`github-public/2`) for the pinned-Actions control.
+- Control results are insert only, chained and covered by verification.
+- Controls screen.
 
 ### Changed
 - `.env` needs `PROOFLINE_APP_DB_PASSWORD`; run `scripts/init-env.sh` again to add it.

@@ -3,7 +3,7 @@
 Last updated: 2026-12-27
 
 ## Current phase
-Phase 5, cryptographic integrity: **complete**.
+Phase 6, control evaluation: **complete** for what public data allows.
 
 ## Completed
 - Phase 1: design (approved).
@@ -11,13 +11,18 @@ Phase 5, cryptographic integrity: **complete**.
 - Phase 3: accounts, sessions, organisations, roles, row-level security.
 - Phase 4: public repository collector, insert-only evidence with hashes, evidence explorer.
 - Phase 5: audit chain, verification, signed checkpoints, offline verifier, Integrity screen.
+- Phase 6: rules engine, ten controls (five automated), chained results, Controls screen.
 
 ## Incomplete
-- Phases 6-12: controls, token-based GitHub integration, drift,
+- Phases 7-12: token-based GitHub integration, drift,
   findings, dashboard, reports, security review, release.
 
 ## Known limitations
-- Public repositories only; three kinds of evidence.
+- Public repositories only; four kinds of evidence.
+- PL-GH-05 to 09 are always NOT_TESTED; PL-GH-01 to 04 cannot PASS until a token shows
+  classic protection and bypass actors.
+- No per-organisation control settings. Evidence older than 24 hours reads as stale.
+- A repository with no workflow folder shows its collection as `partial`.
 - Collection is on demand. Scheduled collection and the worker arrive with Phase 7.
 - A collection runs inside the web request; a crash can leave its run marked `running`.
 - Verification runs on demand inside the web request and reads all of an organisation's
@@ -34,11 +39,11 @@ Phase 5, cryptographic integrity: **complete**.
 None known.
 
 ## Test results (local, 2026-12-27)
-- Backend: 110 passed (tampering run against real PostgreSQL); ruff and mypy clean.
-- Frontend: 15 passed; type check and build succeeded.
+- Backend: 135 passed; ruff and mypy clean.
+- Frontend: 16 passed; type check and build succeeded.
 - `pip-audit` and `npm audit`: no known vulnerabilities.
-- Browser, throwaway stack: collected, signed, verified cleanly; edited one record with SQL;
-  verification reported that record.
+- Browser, throwaway stack, real collection of `sahaal-ly/proofline`: PL-GH-01 to 04 FAIL,
+  PL-GH-10 PASS, PL-GH-05 to 09 NOT_TESTED.
 
 ## Decisions
 - GitHub-only MVP, modular monolith, cookie sessions, fine-grained token first.
@@ -46,6 +51,8 @@ None known.
 - Public collector built early so screens show real data.
 - Hashes are computed at collection, because evidence cannot be edited afterwards.
 - Nothing is signed unless verification passes.
+- A ruleset is not a PASS while bypass actors are unknown.
+- Workflow collection added so one control can be judged fully from public data.
 - A checkpoint's own public key is never trusted; the configured or saved key is.
 
 ## Open items
@@ -54,4 +61,5 @@ None known.
 - Product name needs a check before public launch.
 
 ## Next milestone
-Phase 6: rules engine and the ten GitHub controls.
+Phase 7: read-only token GitHub integration and scheduled collection. Needs a fine-grained
+token for a test repository, created by the maintainer.

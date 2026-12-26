@@ -75,6 +75,11 @@ A finding auto-resolves only on a fresh PASS, never because collection failed.
   BYPASSRLS, and not a table owner.
 - Later tables `evidence`, `evaluations` and `audit_entries` get no UPDATE or DELETE grant.
 
+**As built in Phase 6:** controls live in code (`app/controls/catalog.py`), so there are no
+`controls`, `control_settings` or `evaluation_evidence` tables. `evaluations` holds org_id,
+asset_id, run_id, control_id, rule_version, status, reason, evidence_ids (jsonb),
+evidence_collected_at and evaluated_at. It is insert only.
+
 ## Row-level security
 Each transaction sets `app.user_id` after authentication and `app.org_id` after the
 membership check. With neither set, tenant tables return no rows. With only `app.user_id`, a

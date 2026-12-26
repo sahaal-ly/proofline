@@ -9,7 +9,8 @@
    evidence_type, source_uri, collected_at (UTC, microseconds), collector_version,
    schema_version, http_status, outcome, raw_sha256, normalised_sha256}.
 
-All of this page is built except evaluation and finding events, which do not exist yet.
+All of this page is built except finding events, which do not exist yet. Control results are
+hashed, chained as `evaluation.recorded` and checked during verification.
 
 Redaction removes fields by name and drops parts no control needs. It cannot clean secrets
 written into free text that is kept, such as a ruleset parameter. The hash covers the

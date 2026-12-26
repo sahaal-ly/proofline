@@ -9,22 +9,26 @@ deterministic rules, and keep a verifiable history.
 
 > **Early development. Not usable for assessments and not production-ready.**
 > It collects a small amount of evidence from **public** GitHub repositories and can check that
-> what it stored has not changed. No controls are evaluated yet.
+> what it stored has not changed. Five of the ten controls are evaluated; the other five report
+> NOT_TESTED.
 
 ![Evidence collected from this repository, shown in a test organisation](docs/screenshots/evidence.jpg)
+
+![Control results for this repository](docs/screenshots/controls.jpg)
 
 ![Verification after one record was deliberately edited in a throwaway database](docs/screenshots/integrity.jpg)
 
 ## Status
 | Works today | Planned |
 |---|---|
-| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Ten GitHub controls with deterministic results |
+| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | The other five controls, and PASS for branch controls (needs a token) |
 | Organisations with `owner`, `analyst`, `viewer` roles | Private repositories (read-only token) |
 | Tenant isolation in the API and in PostgreSQL row-level security | Scheduled collection |
 | Docker Compose stack, migrations, CI | Drift detection and findings |
 | Evidence from public GitHub repositories, with SHA-256 hashes | Reports |
 | Evidence explorer with filters |  |
 | Hash-chained audit log, verification, signed checkpoints |  |
+| Five deterministic controls (PL-GH-01 to 04 and 10) |  |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -70,6 +74,7 @@ on the sign-in screen.
 | `GET /api/organisations/{org_id}/integrity` · `/chain` | Chain status, checkpoints; export the chain |
 | `POST /api/organisations/{org_id}/integrity/verify` | Verify, optionally against a saved checkpoint |
 | `POST /api/organisations/{org_id}/integrity/checkpoints` | Sign the current position (owner, analyst) |
+| `GET /api/organisations/{org_id}/controls` | Current control results per repository |
 
 Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
 `proofline_csrf` cookie. Set `PROOFLINE_ENABLE_DOCS=true` on the API for interactive docs.
@@ -77,7 +82,7 @@ Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
 ## Documentation
 - [Requirements and scope](docs/01-product.md)
 - [Architecture](docs/02-architecture.md)
-- [Database design](docs/03-data-model.md) (identity, organisation, evidence and integrity tables built)
+- [Database design](docs/03-data-model.md) (identity, organisation, evidence, integrity and evaluation tables built)
 - [Controls and GitHub permissions](docs/04-controls-and-github.md)
 - [Evidence integrity](docs/05-integrity.md)
 - [Threat model](docs/06-threat-model.md)

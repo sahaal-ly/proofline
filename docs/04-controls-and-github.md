@@ -34,11 +34,27 @@ NOT_TESTED.
 permission, a disabled feature or a plan limit. Each collector classifies the response
 explicitly; anything unrecognised becomes NOT_TESTED, never PASS or FAIL.
 
-## Built: public collector (`github-public/1`)
-No token. For a public repository it reads the repository, its default branch and the ruleset
-rules of that branch. The latest commit is dropped from the branch response before storage.
-It cannot see classic branch protection details, only whether the branch is protected, so it
-is not enough on its own for PL-GH-01 to 04.
+## Built: public collector (`github-public/2`)
+No token. For a public repository it reads the repository, its default branch, the ruleset
+rules of that branch, and up to 10 workflow files. The latest commit is dropped from the
+branch response. Workflow files are not stored: only each file's path, blob SHA and `uses:`
+values are kept.
+
+## Built: rules
+Results are worked out after each collection, from that run's evidence only. A record that
+is missing, failed to collect or fails its hash check gives NOT_TESTED.
+
+| Control | Possible results without a token |
+|---|---|
+| PL-GH-01 to 04 | FAIL: branch unprotected and no ruleset provides it. NEEDS_REVIEW: a ruleset provides it, but bypass actors are invisible. NOT_TESTED: the branch is protected and only classic protection could provide it. **PASS is not possible yet.** |
+| PL-GH-05 to 09 | NOT_TESTED (no collector) |
+| PL-GH-10 | PASS, FAIL or NOT_TESTED |
+
+PL-GH-10 treats owners other than `actions/` and `github/` as third party. It covers job and
+step `uses:` values, not images or downloads started from `run:` steps.
+
+Staleness (24 hours) is applied when results are read. Per-organisation settings for age and
+limits are not built.
 
 ## GitHub permissions (read-only, selected repositories)
 Fine-grained personal access token with expiry. **These are expected values, not yet verified.**
