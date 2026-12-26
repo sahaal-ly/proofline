@@ -61,7 +61,9 @@ scanning).
 Adds classic branch protection, ruleset bypass lists, security settings, open secret alert
 count (`hide_secret=true`), critical and high Dependabot alerts, latest code scanning
 analysis and workflow token permissions. Only the fields the rules use are stored; user names,
-alert details and secrets are not. **Tested against fixtures only.**
+alert details and secrets are not. Run once with a real fine-grained token against this repository (public, classic branch
+protection): every request the rules use returned data. Private repositories and rulesets with
+bypass lists have only been tested against fixtures.
 
 The token is encrypted with AES-256-GCM, bound to its organisation, never returned by the API
 and sent only to `api.github.com`. Only fine-grained tokens are accepted.
@@ -78,7 +80,8 @@ Staleness (24 hours) is applied when results are read. Per-organisation settings
 limits are not built.
 
 ## GitHub permissions (read-only, selected repositories)
-Fine-grained personal access token with expiry. **These are expected values, not yet verified.**
+Fine-grained personal access token with expiry. A real collection succeeded with all of
+them read-only; removing them one at a time to prove each is needed has not been done.
 Phase 7 confirms each against a real test repository using GitHub's
 `X-Accepted-GitHub-Permissions` response header.
 

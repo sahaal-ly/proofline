@@ -29,6 +29,7 @@
 - Integrations screen.
 
 ### Changed
+- When a repository cannot be read, controls now say so instead of asking for a token.
 - `.env` gains `PROOFLINE_ENCRYPTION_KEY`; run `scripts/init-env.sh` again.
 - Monitored repositories are now collected automatically.
 - `.env` needs `PROOFLINE_APP_DB_PASSWORD`; run `scripts/init-env.sh` again to add it.

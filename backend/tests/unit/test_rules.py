@@ -234,3 +234,11 @@ def test_code_scanning_and_workflow_token() -> None:
     assert token("read", False) is Status.PASS
     assert token("write", False) is Status.FAIL
     assert token("read", True) is Status.FAIL
+
+
+def test_an_unreadable_repository_is_named_as_the_reason() -> None:
+    records = [record("github.repository", {}, "not_found")]
+    for control in CONTROLS:
+        result, _ = service.judge(control, records)
+        assert result.status is Status.NOT_TESTED
+        assert result.reason == "The repository could not be read: not found. Check its name."

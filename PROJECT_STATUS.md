@@ -3,8 +3,7 @@
 Last updated: 2026-12-27
 
 ## Current phase
-Phase 7, token-based GitHub integration and scheduling: **built; not yet verified with a real
-token**.
+Phase 7, token-based GitHub integration and scheduling: **complete** for one public repository.
 
 ## Completed
 - Phase 1: design (approved).
@@ -20,8 +19,8 @@ token**.
   findings, dashboard, reports, security review, release.
 
 ## Known limitations
-- Token-based collection has only been run against fixtures. The permission list is
-  unverified.
+- The token checks have run against one public repository only; private repositories and
+  rulesets are fixture-tested.
 - With a read-only token, ruleset bypass lists are expected to stay hidden (NEEDS_REVIEW).
 - "Disabled" and "no permission" are not told apart for Dependabot and code scanning.
 - Whether a token can write cannot be detected.
@@ -42,11 +41,9 @@ token**.
 None known.
 
 ## Test results (local, 2026-12-27)
-- Backend: 161 passed; ruff and mypy clean.
-- Frontend: 18 passed; type check and build succeeded.
-- `pip-audit` and `npm audit`: no known vulnerabilities.
-- Browser, throwaway stack: the worker collected `sahaal-ly/proofline` from GitHub without
-  being asked. No real token was used.
+- Backend: 162 passed; ruff and mypy clean. Frontend: 18 passed.
+- Real run on `sahaal-ly/proofline` with a read-only token: 9 controls PASS. PL-GH-02 FAIL,
+  because a solo maintainer cannot approve their own pull request.
 
 ## Decisions
 - GitHub-only MVP, modular monolith, cookie sessions, fine-grained token first.
@@ -59,10 +56,8 @@ None known.
 - A checkpoint's own public key is never trusted; the configured or saved key is.
 
 ## Open items
-- GitHub token permissions in `docs/04` are unverified.
-- The `main` branch of this repository is not protected.
+- `main` requires a pull request and passing CI. No approval is required (see PL-GH-02).
 - Product name needs a check before public launch.
 
 ## Next milestone
-Connect a real read-only token for a test repository and check each permission and
-response. Then Phase 8: drift detection and findings.
+Phase 8: drift detection and findings.
