@@ -194,7 +194,7 @@ describe("App", () => {
   });
 
   it("shows each control's status, reason and evidence, and filters by status", async () => {
-    const base = { iso_refs: ["8.4"], severity: "high", remediation: "Fixture fix.", automated: true };
+    const base = { iso_refs: ["8.4"], severity: "high", remediation: "Fixture fix." };
     const result = {
       asset_id: "a1", asset_name: "fixture/repo", last_determinate_status: "FAIL",
       reason: "Fixture reason.", evaluated_at: null, evidence_ids: ["e1"],
@@ -207,7 +207,7 @@ describe("App", () => {
           { ...base, id: "PL-GH-01", title: "Stale one", status: "STALE_EVIDENCE",
             results: [{ ...result, status: "STALE_EVIDENCE" }] },
           { ...base, id: "PL-GH-05", title: "Unbuilt one", status: "NOT_TESTED",
-            automated: false, results: [] },
+            results: [] },
         ],
       ],
     });
@@ -215,11 +215,45 @@ describe("App", () => {
     expect(await screen.findByText("Fixture reason.")).toBeTruthy();
     expect(screen.getByText("was FAIL")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Evidence 1" })).toBeTruthy();
-    expect(screen.getByText(/Not automated yet/)).toBeTruthy();
+    expect(screen.getByText("No repositories are monitored.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Filter by status"), {
       target: { value: "NOT_TESTED" },
     });
     expect(screen.queryByText("Stale one")).toBeNull();
     expect(screen.getByText("Unbuilt one")).toBeTruthy();
+  });
+
+  it("offers a viewer no way to connect or remove a token", async () => {
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/github-token": [
+        200,
+        { connected: true, login: "fixture-user", hint: "0000", expires_at: null, connected_at: null },
+      ],
+    });
+    show("/integrations");
+    expect(await screen.findByText("Only owners manage the token.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove token" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
+  });
+
+  it("clears the token field once it is sent", async () => {
+    const fetch = fixtureApi({
+      ...signedIn,
+      "/api/organisations": [200, [{ ...org, role: "owner" }]],
+      "/api/organisations/o1/github-token": [200, { connected: false }],
+    });
+    show("/integrations");
+    const input = await screen.findByLabelText<HTMLInputElement>("Fine-grained token");
+    expect(input.type).toBe("password");
+    fireEvent.change(input, { target: { value: "fixture-token-value" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect(input.value).toBe("");
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/organisations/o1/github-token",
+        expect.objectContaining({ method: "PUT" }),
+      ),
+    );
   });
 });

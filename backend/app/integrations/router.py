@@ -5,9 +5,15 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.identity.dependencies import Db
-from app.integrations import service
+from app.integrations import credentials, secrets, service
 from app.integrations.github.client import get_http_client
-from app.integrations.schemas import RepositoryAdd, RepositoryOut, RunOut
+from app.integrations.schemas import (
+    RepositoryAdd,
+    RepositoryOut,
+    RunOut,
+    TokenIn,
+    TokenStatus,
+)
 from app.organisations.dependencies import Access, require_role
 from app.organisations.schemas import Role
 
@@ -54,6 +60,54 @@ def collect(asset_id: uuid.UUID, access: Editor, db: Db, github: GitHub) -> RunO
         )
     except service.UnknownRepository:
         raise HTTPException(404, "not found") from None
+    except secrets.Unreadable:
+        raise HTTPException(409, "the stored token cannot be read; connect it again") from None
+    except credentials.NotConfigured:
+        raise HTTPException(503, "no encryption key is configured") from None
     except service.CoolingDown:
         raise HTTPException(429, "collected less than a minute ago") from None
     return RunOut(id=run.id, status=run.status, outcomes=outcomes)
+
+
+token_router = APIRouter(prefix="/organisations/{org_id}/github-token", tags=["integrations"])
+Owner = Annotated[Access, Depends(require_role(Role.OWNER))]
+
+
+def _status(db: Db, access: Access) -> TokenStatus:
+    found = credentials.find(db, access.org_id)
+    if found is None:
+        return TokenStatus(connected=False)
+    return TokenStatus(
+        connected=True,
+        login=found.login,
+        hint=found.hint,
+        expires_at=found.expires_at,
+        connected_at=found.created_at,
+    )
+
+
+@token_router.get("")
+def token_status(access: AnyMember, db: Db) -> TokenStatus:
+    return _status(db, access)
+
+
+@token_router.put("")
+def connect_token(body: TokenIn, access: Owner, db: Db, github: GitHub) -> TokenStatus:
+    try:
+        credentials.connect(
+            db, github, access.org_id, access.principal.user.id, body.token.get_secret_value()
+        )
+    except credentials.NotConfigured:
+        raise HTTPException(503, "no encryption key is configured") from None
+    except credentials.WrongKind:
+        raise HTTPException(422, "use a fine-grained token (it starts with github_pat_)") from None
+    except credentials.Rejected:
+        raise HTTPException(422, "GitHub rejected that token") from None
+    except credentials.Unreachable:
+        raise HTTPException(502, "could not check the token with GitHub") from None
+    return _status(db, access)
+
+
+@token_router.delete("", status_code=204)
+def disconnect_token(access: Owner, db: Db) -> None:
+    credentials.disconnect(db, access.org_id, access.principal.user.id)

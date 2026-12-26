@@ -34,6 +34,38 @@ jobs:
       - run: echo FIXTURE-CANARY-SECRET
 """
 
+TOKEN = "github_pat_FIXTURE00000000000000000000"  # fixture, not a real token
+ON = {"enabled": True}
+OFF = {"enabled": False}
+
+
+def token_routes(base: str) -> dict[str, object]:
+    """Answers only a request that carries the token."""
+    return {
+        "/user": {"login": "fixture-user"},
+        f"{base}/branches/release%2F1/protection": {
+            "required_pull_request_reviews": {
+                "required_approving_review_count": 1,
+                "dismiss_stale_reviews": True,
+                "bypass_pull_request_allowances": {"users": [], "teams": []},
+            },
+            "required_status_checks": {"contexts": ["ci"]},
+            "enforce_admins": ON,
+            "allow_force_pushes": OFF,
+            "allow_deletions": OFF,
+        },
+        f"{base}/secret-scanning/alerts": [{"secret": "FIXTURE-CANARY-SECRET"}],
+        f"{base}/dependabot/alerts": [],
+        f"{base}/code-scanning/analyses": [{"created_at": "2026-01-01T00:00:00Z"}],
+        f"{base}/actions/permissions/workflow": {
+            "default_workflow_permissions": "read",
+            "can_approve_pull_request_reviews": False,
+        },
+        f"{base}/rulesets/1": {"id": 1},
+        f"{base}/rulesets/2": {"id": 2, "bypass_actors": []},
+    }
+
+
 Override = Callable[[httpx.Request], httpx.Response | None]
 
 
@@ -55,6 +87,14 @@ def client(override: Override | None = None) -> httpx.Client:
                 "content": base64.b64encode(WORKFLOW.encode()).decode(),
             },
         }
+        if request.headers.get("authorization") == f"Bearer {TOKEN}":
+            routes |= token_routes(base)
+            routes[base] = REPOSITORY | {
+                "security_and_analysis": {
+                    "secret_scanning": {"status": "enabled"},
+                    "secret_scanning_push_protection": {"status": "enabled"},
+                }
+            }
         if path in routes:
             return httpx.Response(200, json=routes[path])
         return httpx.Response(404, json={"message": "Not Found"})

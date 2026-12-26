@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     database_url: SecretStr
     # 32 random bytes as 64 hex characters. Without it, checkpoints cannot be signed.
     signing_key: SecretStr | None = None
+    # Encrypts stored GitHub tokens. Same format.
+    encryption_key: SecretStr | None = None
+    # How often the worker collects each repository. 0 turns scheduling off.
+    collect_interval_hours: int = 12
     enable_docs: bool = False
     # Turn off only for plain-HTTP local use.
     cookie_secure: bool = True
@@ -25,9 +29,9 @@ class Settings(BaseSettings):
     login_max_per_email: int = 50
     login_max_per_ip: int = 30
 
-    @field_validator("signing_key", mode="before")
+    @field_validator("signing_key", "encryption_key", mode="before")
     @classmethod
-    def _signing_key(cls, value: object) -> object:
+    def _hex_key(cls, value: object) -> object:
         if value == "":
             return None
         if isinstance(value, str) and not re.fullmatch(r"[0-9a-fA-F]{64}", value):

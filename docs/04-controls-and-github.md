@@ -44,11 +44,32 @@ values are kept.
 Results are worked out after each collection, from that run's evidence only. A record that
 is missing, failed to collect or fails its hash check gives NOT_TESTED.
 
-| Control | Possible results without a token |
-|---|---|
-| PL-GH-01 to 04 | FAIL: branch unprotected and no ruleset provides it. NEEDS_REVIEW: a ruleset provides it, but bypass actors are invisible. NOT_TESTED: the branch is protected and only classic protection could provide it. **PASS is not possible yet.** |
-| PL-GH-05 to 09 | NOT_TESTED (no collector) |
-| PL-GH-10 | PASS, FAIL or NOT_TESTED |
+| Control | Without a token | With a token |
+|---|---|---|
+| PL-GH-01 to 04 | FAIL, NEEDS_REVIEW or NOT_TESTED; never PASS | PASS from classic protection enforced on administrators with no bypass allowances. A ruleset passes only if its bypass list is visible and empty. |
+| PL-GH-05 to 09 | NOT_TESTED | PASS, FAIL or NOT_TESTED |
+| PL-GH-10 | PASS, FAIL or NOT_TESTED | Same |
+
+GitHub returns `bypass_actors` only to users with write access to the ruleset, so a read-only
+token is expected to leave ruleset-based requirements at NEEDS_REVIEW.
+
+GitHub's documentation does not specify error messages, so no result depends on one. A refused
+or not-found request is NOT_TESTED, even where it may mean "disabled" (Dependabot, code
+scanning).
+
+## Built: token collector (`github-token/1`)
+Adds classic branch protection, ruleset bypass lists, security settings, open secret alert
+count (`hide_secret=true`), critical and high Dependabot alerts, latest code scanning
+analysis and workflow token permissions. Only the fields the rules use are stored; user names,
+alert details and secrets are not. **Tested against fixtures only.**
+
+The token is encrypted with AES-256-GCM, bound to its organisation, never returned by the API
+and sent only to `api.github.com`. Only fine-grained tokens are accepted.
+
+## Scheduled collection
+The `worker` service finds due repositories through `app_due_assets()`, a database function
+that returns ids only across organisations, then collects each inside that organisation's
+row-level security context. The API's database role can also call it.
 
 PL-GH-10 treats owners other than `actions/` and `github/` as third party. It covers job and
 step `uses:` values, not images or downloads started from `run:` steps.

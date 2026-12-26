@@ -112,7 +112,14 @@ export type Control = {
   iso_refs: string[];
   severity: string;
   remediation: string;
-  automated: boolean;
   status: string;
   results: ControlResult[];
+};
+
+export type TokenStatus = {
+  connected: boolean;
+  login: string | null;
+  hint: string | null;
+  expires_at: string | null;
+  connected_at: string | null;
 };

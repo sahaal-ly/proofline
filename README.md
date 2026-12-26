@@ -8,27 +8,29 @@ PROOFLINE aims to collect technical evidence, evaluate it against security contr
 deterministic rules, and keep a verifiable history.
 
 > **Early development. Not usable for assessments and not production-ready.**
-> It collects a small amount of evidence from **public** GitHub repositories and can check that
-> what it stored has not changed. Five of the ten controls are evaluated; the other five report
-> NOT_TESTED.
+> It reads GitHub repositories, checks ten controls and can detect changes to what it stored.
+> The token-based checks have been tested only against hand-written fixtures, **not yet with a
+> real token**.
 
 ![Evidence collected from this repository, shown in a test organisation](docs/screenshots/evidence.jpg)
 
 ![Control results for this repository](docs/screenshots/controls.jpg)
+
+![Token connection screen, in a test organisation](docs/screenshots/integrations.jpg)
 
 ![Verification after one record was deliberately edited in a throwaway database](docs/screenshots/integrity.jpg)
 
 ## Status
 | Works today | Planned |
 |---|---|
-| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | The other five controls, and PASS for branch controls (needs a token) |
-| Organisations with `owner`, `analyst`, `viewer` roles | Private repositories (read-only token) |
-| Tenant isolation in the API and in PostgreSQL row-level security | Scheduled collection |
-| Docker Compose stack, migrations, CI | Drift detection and findings |
-| Evidence from public GitHub repositories, with SHA-256 hashes | Reports |
-| Evidence explorer with filters |  |
-| Hash-chained audit log, verification, signed checkpoints |  |
-| Five deterministic controls (PL-GH-01 to 04 and 10) |  |
+| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Verification of the token checks against real repositories |
+| Organisations with `owner`, `analyst`, `viewer` roles | Drift detection |
+| Tenant isolation in the API and in PostgreSQL row-level security | Findings |
+| Evidence from public repositories, with SHA-256 hashes | Dashboard |
+| Hash-chained audit log, verification, signed checkpoints | Reports |
+| Ten deterministic controls | |
+| Encrypted read-only GitHub token (fixture-tested) | |
+| Scheduled collection | |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -38,7 +40,9 @@ flowchart LR
   B[Browser] -->|127.0.0.1:8080| W[nginx + React]
   W -->|/api| A[FastAPI]
   A --> P[(PostgreSQL)]
-  A -->|public read-only, no token| G[GitHub API]
+  A -->|read-only| G[GitHub API]
+  K[worker] --> P
+  K -->|read-only| G
 ```
 The target design is in [docs/02-architecture.md](docs/02-architecture.md).
 
@@ -51,7 +55,7 @@ cd proofline
 ./scripts/init-env.sh
 docker compose up -d --build --wait
 ```
-`init-env.sh` also creates the checkpoint signing key. After pulling a new version, run it
+`init-env.sh` also creates the checkpoint signing key and the token encryption key. After pulling a new version, run it
 again: it adds missing values and never changes existing ones.
 
 Open http://127.0.0.1:8080. Stop with `docker compose down`. It is for local use only: there
@@ -75,6 +79,7 @@ on the sign-in screen.
 | `POST /api/organisations/{org_id}/integrity/verify` | Verify, optionally against a saved checkpoint |
 | `POST /api/organisations/{org_id}/integrity/checkpoints` | Sign the current position (owner, analyst) |
 | `GET /api/organisations/{org_id}/controls` | Current control results per repository |
+| `GET`, `PUT`, `DELETE /api/organisations/{org_id}/github-token` | Token status; connect or remove (owner) |
 
 Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
 `proofline_csrf` cookie. Set `PROOFLINE_ENABLE_DOCS=true` on the API for interactive docs.

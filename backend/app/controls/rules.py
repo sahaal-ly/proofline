@@ -5,28 +5,13 @@ was collected successfully and passed its hash check is given to a rule.
 """
 
 import re
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
-from enum import StrEnum
+from collections.abc import Callable
 from typing import Any
 
+from app.controls import rules_token
+from app.controls.status import Facts, Result, Rule, Status
 
-class Status(StrEnum):
-    PASS = "PASS"  # noqa: S105 - a status, not a password
-    FAIL = "FAIL"
-    NEEDS_REVIEW = "NEEDS_REVIEW"
-    NOT_TESTED = "NOT_TESTED"
-    STALE = "STALE_EVIDENCE"
-
-
-@dataclass(frozen=True)
-class Result:
-    status: Status
-    reason: str
-
-
-Facts = Mapping[str, dict[str, Any]]
-Rule = Callable[[Facts], Result]
+__all__ = ["IMPLEMENTED", "Facts", "Result", "Rule", "Status", "is_pinned"]
 
 BRANCH = "github.default_branch"
 RULES = "github.branch_rules"
@@ -37,56 +22,99 @@ _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 FIRST_PARTY = ("actions/", "github/")
 
 
-def _from_rules(facts: Facts, satisfied: Callable[[list[dict[str, Any]]], bool]) -> Result:
-    """Shared judgement for branch controls, from what is visible without a token."""
-    rules = facts[RULES]
-    if satisfied(rules["rules"]):
-        return Result(
-            Status.NEEDS_REVIEW,
-            "A ruleset requires this, but who may bypass it is not visible without a token.",
-        )
-    if rules["truncated"]:
-        return Result(Status.NOT_TESTED, "Only part of the branch rules was returned.")
-    if facts[BRANCH]["protected"]:
-        return Result(
-            Status.NOT_TESTED,
-            "No ruleset provides this, but the branch is protected and classic protection "
-            "settings are not visible without a token.",
-        )
-    return Result(Status.FAIL, "The default branch is not protected and no ruleset requires this.")
+CLASSIC = "github.branch_protection"
+RULESETS = "github.rulesets"
 
 
 def _of_type(rules: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [r["parameters"] for r in rules if r["type"] == kind]
+    return [r for r in rules if r["type"] == kind]
+
+
+# A requirement is met by one or more rules; returns the rules that provide it, if any.
+FromRules = Callable[[list[dict[str, Any]]], list[dict[str, Any]]]
+FromClassic = Callable[[dict[str, Any]], bool]
+
+
+def _branch(facts: Facts, needs: list[tuple[FromRules, FromClassic]]) -> Result:
+    """Merge rulesets and classic protection, one requirement at a time.
+
+    PASS needs every requirement to come from a source nobody can be shown to bypass.
+    """
+    rules = facts[RULES]
+    classic = facts.get(CLASSIC)
+    firm_classic = bool(classic and classic["enforce_admins"] and not classic["bypass_allowances"])
+    closed = {
+        r["id"]
+        for r in facts.get(RULESETS, {}).get("rulesets", [])
+        if r["bypass_visible"] and r["bypass_count"] == 0
+    }
+    present, firm = [], []
+    for from_rules, from_classic in needs:
+        providers = from_rules(rules["rules"])
+        by_classic = bool(classic and from_classic(classic))
+        present.append(bool(providers) or by_classic)
+        firm.append(
+            (by_classic and firm_classic) or any(r.get("ruleset_id") in closed for r in providers)
+        )
+    if all(firm):
+        return Result(Status.PASS, "Required, with no way to bypass it that GitHub reports.")
+    if all(present):
+        return Result(
+            Status.NEEDS_REVIEW,
+            "This is required, but administrators or listed actors may be able to bypass it, "
+            "or the token cannot see who can.",
+        )
+    if rules["truncated"]:
+        return Result(Status.NOT_TESTED, "Only part of the branch rules was returned.")
+    if classic is None and facts[BRANCH]["protected"]:
+        return Result(
+            Status.NOT_TESTED,
+            "No ruleset provides this, but the branch is protected and its classic protection "
+            "settings could not be read.",
+        )
+    return Result(Status.FAIL, "Neither a ruleset nor branch protection requires this.")
 
 
 def pull_request(facts: Facts) -> Result:
-    return _from_rules(facts, lambda rules: bool(_of_type(rules, "pull_request")))
-
-
-def approvals(facts: Facts) -> Result:
-    def satisfied(rules: list[dict[str, Any]]) -> bool:
-        # Several rulesets combine to the strictest setting of each.
-        found = _of_type(rules, "pull_request")
-        return any(p.get("required_approving_review_count", 0) >= 1 for p in found) and any(
-            p.get("dismiss_stale_reviews_on_push") is True for p in found
-        )
-
-    return _from_rules(facts, satisfied)
-
-
-def status_checks(facts: Facts) -> Result:
-    return _from_rules(
+    return _branch(
         facts,
-        lambda rules: any(
-            p.get("required_status_checks") for p in _of_type(rules, "required_status_checks")
-        ),
+        [(lambda r: _of_type(r, "pull_request"), lambda c: c["require_pull_request"])],
     )
 
 
+def approvals(facts: Facts) -> Result:
+    def with_approval(rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        found = _of_type(rules, "pull_request")
+        return [r for r in found if r["parameters"].get("required_approving_review_count", 0) >= 1]
+
+    def dismissing(rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        found = _of_type(rules, "pull_request")
+        return [r for r in found if r["parameters"].get("dismiss_stale_reviews_on_push") is True]
+
+    return _branch(
+        facts,
+        [
+            (with_approval, lambda c: c["approvals"] >= 1),
+            (dismissing, lambda c: c["dismiss_stale"]),
+        ],
+    )
+
+
+def status_checks(facts: Facts) -> Result:
+    def with_checks(rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        found = _of_type(rules, "required_status_checks")
+        return [r for r in found if r["parameters"].get("required_status_checks")]
+
+    return _branch(facts, [(with_checks, lambda c: c["status_checks"])])
+
+
 def no_force_push(facts: Facts) -> Result:
-    return _from_rules(
-        facts, lambda rules: {"non_fast_forward", "deletion"} <= {r["type"] for r in rules}
+    return _branch(
+        facts,
+        [
+            (lambda r: _of_type(r, "non_fast_forward"), lambda c: c["blocks_force_push"]),
+            (lambda r: _of_type(r, "deletion"), lambda c: c["blocks_deletion"]),
+        ],
     )
 
 
@@ -120,11 +148,17 @@ def pinned_actions(facts: Facts) -> Result:
     )
 
 
-# Control id -> evidence it needs and how to judge it. Controls not listed have no collector.
-IMPLEMENTED: dict[str, tuple[tuple[str, ...], Rule]] = {
-    "PL-GH-01": ((BRANCH, RULES), pull_request),
-    "PL-GH-02": ((BRANCH, RULES), approvals),
-    "PL-GH-03": ((BRANCH, RULES), status_checks),
-    "PL-GH-04": ((BRANCH, RULES), no_force_push),
-    "PL-GH-10": ((WORKFLOWS,), pinned_actions),
+# Control id -> (evidence it must have, evidence it uses if readable, rule).
+_BRANCH = ((BRANCH, RULES), (CLASSIC, RULESETS))
+IMPLEMENTED: dict[str, tuple[tuple[str, ...], tuple[str, ...], Rule]] = {
+    "PL-GH-01": (*_BRANCH, pull_request),
+    "PL-GH-02": (*_BRANCH, approvals),
+    "PL-GH-03": (*_BRANCH, status_checks),
+    "PL-GH-04": (*_BRANCH, no_force_push),
+    "PL-GH-05": (("github.security_settings",), (), rules_token.secret_scanning),
+    "PL-GH-06": (("github.secret_alerts",), (), rules_token.secret_alerts),
+    "PL-GH-07": (("github.dependabot_alerts",), (), rules_token.dependabot),
+    "PL-GH-08": (("github.code_scanning",), (), rules_token.code_scanning),
+    "PL-GH-09": (("github.workflow_permissions",), (), rules_token.workflow_token),
+    "PL-GH-10": ((WORKFLOWS,), (), pinned_actions),
 }

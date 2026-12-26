@@ -7,6 +7,7 @@ import { AuthScreen } from "../features/auth/AuthScreen";
 import { Controls } from "../features/controls/Controls";
 import { EvidenceDetail } from "../features/evidence/EvidenceDetail";
 import { EvidenceList } from "../features/evidence/EvidenceList";
+import { Integrations } from "../features/integrations/Integrations";
 import { Integrity } from "../features/integrity/Integrity";
 import { Members } from "../features/organisations/Members";
 import { Onboarding } from "../features/organisations/Onboarding";
@@ -72,9 +73,12 @@ function Workspace({ user }: { user: User }) {
         <span className="font-semibold tracking-tight">
           PROOF<span className="text-sky-400">LINE</span>
         </span>
-        <nav className="flex gap-4 text-sm text-zinc-300">
+        <nav className="flex flex-wrap gap-4 text-sm text-zinc-300">
           <Link to="/" className="hover:text-sky-300">
             Overview
+          </Link>
+          <Link to="/integrations" className="hover:text-sky-300">
+            Integrations
           </Link>
           <Link to="/repositories" className="hover:text-sky-300">
             Repositories
@@ -129,6 +133,7 @@ function Workspace({ user }: { user: User }) {
             <Route path="/evidence" element={withOrganisation((o) => <EvidenceList key={o.id} organisation={o} />)} />
             <Route path="/evidence/:evidenceId" element={withOrganisation((o) => <EvidenceDetail key={o.id} organisation={o} />)} />
             <Route path="/controls" element={withOrganisation((o) => <Controls key={o.id} organisation={o} />)} />
+            <Route path="/integrations" element={withOrganisation((o) => <Integrations key={o.id} organisation={o} />)} />
             <Route path="/integrity" element={withOrganisation((o) => <Integrity key={o.id} organisation={o} />)} />
             <Route path="/settings" element={withOrganisation((o) => <Members key={o.id} organisation={o} />)} />
             <Route path="*" element={<Navigate to="/" replace />} />

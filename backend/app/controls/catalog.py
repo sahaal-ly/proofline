@@ -20,6 +20,7 @@ CONTROLS = (
         ("8.32", "8.4"),
         "high",
         "Add a branch ruleset for the default branch that requires a pull request.",
+        rule_version=2,
     ),
     Control(
         "PL-GH-02",
@@ -27,6 +28,7 @@ CONTROLS = (
         ("8.32", "5.3"),
         "high",
         "In the pull request rule, require one approval and dismiss approvals on new commits.",
+        rule_version=2,
     ),
     Control(
         "PL-GH-03",
@@ -34,6 +36,7 @@ CONTROLS = (
         ("8.29",),
         "medium",
         "Require at least one status check, such as your CI job, on the default branch.",
+        rule_version=2,
     ),
     Control(
         "PL-GH-04",
@@ -41,6 +44,7 @@ CONTROLS = (
         ("8.4",),
         "high",
         "In a ruleset, restrict deletions and block force pushes on the default branch.",
+        rule_version=2,
     ),
     Control(
         "PL-GH-05",

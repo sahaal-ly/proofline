@@ -39,7 +39,7 @@ def test_collection_evaluates_and_cites_its_evidence(alice: Tenant) -> None:
     assert found["PL-GH-01"]["status"] == "NOT_TESTED"
     assert found["PL-GH-04"]["status"] == "NEEDS_REVIEW"
     assert found["PL-GH-10"]["status"] == "PASS"
-    assert found["PL-GH-06"]["automated"] is False
+    assert "Connect a GitHub token" in found["PL-GH-06"]["results"][0]["reason"]
     cited = found["PL-GH-10"]["results"][0]["evidence_ids"]
     detail = alice.user.client.get(f"{alice.base}/evidence/{cited[0]}").json()
     assert detail["evidence_type"] == "github.workflows"

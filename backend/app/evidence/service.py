@@ -38,7 +38,7 @@ def add(
     org_id: uuid.UUID,
     run_id: uuid.UUID,
     asset_id: uuid.UUID,
-    actor_id: uuid.UUID,
+    actor_id: uuid.UUID | None,
     seen: Observation,
 ) -> Evidence:
     """Add to the session and the audit chain; the caller commits."""

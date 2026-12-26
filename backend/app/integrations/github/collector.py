@@ -11,10 +11,11 @@ from urllib.parse import quote
 import httpx
 
 from app.evidence.schemas import Observation, Outcome
+from app.integrations.github import checks, workflows
 from app.integrations.github import client as github
-from app.integrations.github import workflows
 
-COLLECTOR_VERSION = "github-public/2"
+PUBLIC_VERSION = "github-public/2"
+TOKEN_VERSION = "github-token/1"  # noqa: S105 - a version label
 SCHEMA_VERSION = 1
 
 _OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})"
@@ -35,20 +36,6 @@ def redact(value: Any) -> Any:
     if isinstance(value, list):
         return [redact(v) for v in value]
     return value
-
-
-def _outcome(reply: github.Reply) -> Outcome:
-    if reply.rate_limited:
-        return Outcome.RATE_LIMITED
-    if reply.status == 200:
-        return Outcome.COLLECTED
-    if reply.status in (401, 403):
-        return Outcome.FORBIDDEN
-    if reply.status == 404:
-        return Outcome.NOT_FOUND
-    if reply.status in (301, 302, 307, 308):
-        return Outcome.MOVED
-    return Outcome.ERROR
 
 
 def _repository(body: Any, _: github.Reply) -> dict[str, Any]:
@@ -80,12 +67,20 @@ def _rules(body: Any, reply: github.Reply) -> dict[str, Any]:
     return {"rules": rules, "truncated": reply.has_more}
 
 
+def _version(token: str | None) -> str:
+    return TOKEN_VERSION if token else PUBLIC_VERSION
+
+
 def _observe(
-    http: httpx.Client, evidence_type: str, path: str, normalise: Callable[..., dict[str, Any]]
+    http: httpx.Client,
+    token: str | None,
+    evidence_type: str,
+    path: str,
+    normalise: Callable[..., dict[str, Any]],
 ) -> Observation:
     collected_at = datetime.now(UTC)
-    reply = github.get(http, path)
-    outcome = _outcome(reply)
+    reply = github.get(http, path, token)
+    outcome = checks.outcome_of(reply)
     raw = b""
     normalised: dict[str, Any] = {}
     try:
@@ -104,7 +99,7 @@ def _observe(
         evidence_type=evidence_type,
         source_uri=f"{github.API}{path}",
         collected_at=collected_at,
-        collector_version=COLLECTOR_VERSION,
+        collector_version=_version(token),
         schema_version=SCHEMA_VERSION,
         http_status=reply.status,
         outcome=outcome,
@@ -116,12 +111,12 @@ def _observe(
 MAX_WORKFLOWS = 10
 
 
-def _workflows(http: httpx.Client, base: str) -> Observation:
+def _workflows(http: httpx.Client, token: str | None, base: str) -> Observation:
     """One record listing the actions each workflow uses. File contents are not stored."""
     path = f"{base}/contents/.github/workflows"
     collected_at = datetime.now(UTC)
-    reply = github.get(http, path)
-    outcome = _outcome(reply)
+    reply = github.get(http, path, token)
+    outcome = checks.outcome_of(reply)
     normalised: dict[str, Any] = {}
     if outcome is Outcome.COLLECTED:
         try:
@@ -132,8 +127,8 @@ def _workflows(http: httpx.Client, base: str) -> Observation:
             )
             files = []
             for name in names[:MAX_WORKFLOWS]:
-                reply = github.get(http, f"{path}/{quote(name, safe='')}")
-                outcome = _outcome(reply)
+                reply = github.get(http, f"{path}/{quote(name, safe='')}", token)
+                outcome = checks.outcome_of(reply)
                 if outcome is not Outcome.COLLECTED:
                     break
                 source = base64.b64decode(reply.body["content"])
@@ -152,7 +147,7 @@ def _workflows(http: httpx.Client, base: str) -> Observation:
         evidence_type="github.workflows",
         source_uri=f"{github.API}{path}",
         collected_at=collected_at,
-        collector_version=COLLECTOR_VERSION,
+        collector_version=_version(token),
         schema_version=SCHEMA_VERSION,
         http_status=reply.status,
         outcome=outcome,
@@ -164,19 +159,35 @@ def _workflows(http: httpx.Client, base: str) -> Observation:
     )
 
 
-def collect(http: httpx.Client, full_name: str) -> list[Observation]:
+def collect(http: httpx.Client, full_name: str, token: str | None = None) -> list[Observation]:
     if not FULL_NAME.fullmatch(full_name):
         raise ValueError("not a repository name")
     base = f"/repos/{full_name}"
-    repository = _observe(http, "github.repository", base, _repository)
+    repository = _observe(http, token, "github.repository", base, _repository)
     if repository.outcome is not Outcome.COLLECTED:
         return [repository]  # without the repository there is no default branch to read
-    branch = quote(repository.normalised["default_branch"], safe="")
-    return [
+    name = repository.normalised["default_branch"]
+    branch = quote(name, safe="")
+    rules = _observe(
+        http,
+        token,
+        "github.branch_rules",
+        f"{base}/rules/branches/{branch}?per_page=100",
+        _rules,
+    )
+    seen = [
         repository,
-        _observe(http, "github.default_branch", f"{base}/branches/{branch}", _branch),
-        _observe(
-            http, "github.branch_rules", f"{base}/rules/branches/{branch}?per_page=100", _rules
-        ),
-        _workflows(http, base),
+        _observe(http, token, "github.default_branch", f"{base}/branches/{branch}", _branch),
+        rules,
+        _workflows(http, token, base),
     ]
+    if token:
+        ids = sorted(
+            {
+                r["ruleset_id"]
+                for r in rules.normalised.get("rules", [])
+                if isinstance(r["ruleset_id"], int)
+            }
+        )
+        seen += checks.collect(http, token, TOKEN_VERSION, base, name, ids)
+    return seen

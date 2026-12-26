@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.controls import service as controls
 from app.evidence import service as evidence
 from app.evidence.schemas import Outcome
+from app.integrations import credentials
 from app.integrations.github import collector
 from app.integrations.models import Asset, CollectionRun, Integration
 from app.integrity import service as integrity
@@ -101,7 +102,7 @@ def _locked_asset(db: Session, org_id: uuid.UUID, asset_id: uuid.UUID) -> Asset:
 
 
 def stop_monitoring(
-    db: Session, org_id: uuid.UUID, actor_id: uuid.UUID, asset_id: uuid.UUID
+    db: Session, org_id: uuid.UUID, actor_id: uuid.UUID | None, asset_id: uuid.UUID
 ) -> None:
     """Evidence already collected is kept."""
     _locked_asset(db, org_id, asset_id).active = False
@@ -110,11 +111,16 @@ def stop_monitoring(
 
 
 def collect(
-    db: Session, http: httpx.Client, org_id: uuid.UUID, actor_id: uuid.UUID, asset_id: uuid.UUID
+    db: Session,
+    http: httpx.Client,
+    org_id: uuid.UUID,
+    actor_id: uuid.UUID | None,
+    asset_id: uuid.UUID,
 ) -> tuple[CollectionRun, dict[str, str]]:
     asset = _locked_asset(db, org_id, asset_id)
     if not asset.active:
         raise UnknownRepository
+    token = credentials.token_for(db, org_id)
     now = datetime.now(UTC)
     if asset.last_attempt_at and now - asset.last_attempt_at < COOLDOWN:
         raise CoolingDown
@@ -125,7 +131,7 @@ def collect(
     db.add(run)
     db.commit()  # release the lock and the transaction before talking to the network
 
-    observations = collector.collect(http, asset.name)
+    observations = collector.collect(http, asset.name, token)
     for seen in observations:
         evidence.add(db, org_id, run.id, asset.id, actor_id, seen)
     good = sum(seen.outcome is Outcome.COLLECTED for seen in observations)

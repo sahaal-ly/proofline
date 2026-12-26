@@ -23,7 +23,13 @@
 - Workflow file collection (`github-public/2`) for the pinned-Actions control.
 - Control results are insert only, chained and covered by verification.
 - Controls screen.
+- Optional fine-grained GitHub token per organisation, encrypted with AES-256-GCM.
+- Token-only collection (`github-token/1`) so all ten controls have rules.
+- Scheduled collection by a new `worker` service (every 12 hours by default).
+- Integrations screen.
 
 ### Changed
+- `.env` gains `PROOFLINE_ENCRYPTION_KEY`; run `scripts/init-env.sh` again.
+- Monitored repositories are now collected automatically.
 - `.env` needs `PROOFLINE_APP_DB_PASSWORD`; run `scripts/init-env.sh` again to add it.
 - `.env` gains `PROOFLINE_SIGNING_KEY`; run `scripts/init-env.sh` again.

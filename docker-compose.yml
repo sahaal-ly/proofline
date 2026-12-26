@@ -39,6 +39,7 @@ services:
       # This stack is plain HTTP on 127.0.0.1. Set to true behind TLS.
       PROOFLINE_COOKIE_SECURE: ${PROOFLINE_COOKIE_SECURE:-false}
       PROOFLINE_SIGNING_KEY: ${PROOFLINE_SIGNING_KEY:-}
+      PROOFLINE_ENCRYPTION_KEY: ${PROOFLINE_ENCRYPTION_KEY:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -47,6 +48,21 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      PROOFLINE_DATABASE_URL: postgresql+psycopg://proofline_app:${PROOFLINE_APP_DB_PASSWORD}@db:5432/proofline
+      PROOFLINE_ENCRYPTION_KEY: ${PROOFLINE_ENCRYPTION_KEY:-}
+      PROOFLINE_COLLECT_INTERVAL_HOURS: ${PROOFLINE_COLLECT_INTERVAL_HOURS:-12}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

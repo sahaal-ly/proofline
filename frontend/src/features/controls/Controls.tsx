@@ -76,11 +76,7 @@ export function Controls({ organisation }: { organisation: Organisation }) {
             </span>
           </div>
           <p className="mt-1 text-xs text-zinc-500">Annex A {control.iso_refs.join(", ")}</p>
-          {!control.automated ? (
-            <p className="mt-2 text-sm text-zinc-500">
-              Not automated yet: it needs a token-based GitHub connection.
-            </p>
-          ) : control.results.length === 0 ? (
+          {control.results.length === 0 ? (
             <p className="mt-2 text-sm text-zinc-500">No repositories are monitored.</p>
           ) : (
             <ul className="mt-2">
@@ -108,7 +104,7 @@ export function Controls({ organisation }: { organisation: Organisation }) {
               ))}
             </ul>
           )}
-          {control.status !== "PASS" && control.automated && (
+          {control.status !== "PASS" && (
             <p className="mt-2 text-sm text-zinc-300">To fix: {control.remediation}</p>
           )}
         </Card>

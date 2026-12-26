@@ -26,6 +26,5 @@ class ControlOut(BaseModel):
     iso_refs: list[str]
     severity: str
     remediation: str
-    automated: bool
     status: str
     results: list[ResultOut]

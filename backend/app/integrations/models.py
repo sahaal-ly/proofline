@@ -39,3 +39,16 @@ class CollectionRun(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str]
+
+
+class GitHubCredential(Base):
+    __tablename__ = "github_credentials"
+
+    org_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    nonce: Mapped[bytes]
+    ciphertext: Mapped[bytes]
+    login: Mapped[str]
+    hint: Mapped[str]
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

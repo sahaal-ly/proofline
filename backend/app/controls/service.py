@@ -19,29 +19,34 @@ from app.integrity import service as integrity
 MAX_AGE = timedelta(hours=24)
 # Worst first: the status of a control across repositories is the first one present.
 PRECEDENCE = (Status.FAIL, Status.NEEDS_REVIEW, Status.STALE, Status.NOT_TESTED, Status.PASS)
-NO_COLLECTOR = "No collector reads this yet. It needs a token-based GitHub connection."
+TOKEN_ONLY = {"PL-GH-05", "PL-GH-06", "PL-GH-07", "PL-GH-08", "PL-GH-09"}
 
 
 def judge(control: Control, records: list[evidence.RunRecord]) -> tuple[Result, list[str]]:
     """Fail closed: anything missing, unsuccessful or altered means NOT_TESTED."""
-    if control.id not in IMPLEMENTED:
-        return Result(Status.NOT_TESTED, NO_COLLECTOR), []
-    needed, rule = IMPLEMENTED[control.id]
+    needed, optional, rule = IMPLEMENTED[control.id]
     by_type = {r.evidence_type: r for r in records}
-    cited = [by_type[t] for t in needed if t in by_type]
+    cited = [by_type[t] for t in (*needed, *optional) if t in by_type]
     ids = [str(r.id) for r in cited]
-    for evidence_type in needed:
-        record = by_type.get(evidence_type)
-        if record is None:
-            return Result(Status.NOT_TESTED, f"{evidence_type} was not collected."), ids
+
+    def untested(reason: str) -> tuple[Result, list[str]]:
+        return Result(Status.NOT_TESTED, reason), ids
+
+    for record in cited:
         if not record.intact:
-            return Result(Status.NOT_TESTED, f"{evidence_type} fails its hash check."), ids
-        if record.outcome != "collected":
-            outcome = record.outcome.replace("_", " ")
-            return Result(Status.NOT_TESTED, f"{evidence_type} could not be read: {outcome}."), ids
+            return untested(f"{record.evidence_type} fails its hash check.")
+    for evidence_type in needed:
+        found = by_type.get(evidence_type)
+        if found is None:
+            hint = " Connect a GitHub token." if control.id in TOKEN_ONLY else ""
+            return untested(f"{evidence_type} was not collected.{hint}")
+        if found.outcome != "collected":
+            outcome = found.outcome.replace("_", " ")
+            return untested(f"{evidence_type} could not be read: {outcome}.")
+    usable = [r for r in cited if r.outcome == "collected"]
     try:
-        return rule({r.evidence_type: r.normalised for r in cited}), ids
-    except (KeyError, TypeError, AttributeError):
+        return rule({r.evidence_type: r.normalised for r in usable}), ids
+    except (KeyError, TypeError, AttributeError, ValueError):
         return Result(Status.NOT_TESTED, "The evidence is not in the expected form."), ids
 
 
@@ -70,7 +75,11 @@ def _digest(e: Evaluation) -> str:
 
 
 def evaluate_run(
-    db: Session, org_id: uuid.UUID, actor_id: uuid.UUID, asset_id: uuid.UUID, run_id: uuid.UUID
+    db: Session,
+    org_id: uuid.UUID,
+    actor_id: uuid.UUID | None,
+    asset_id: uuid.UUID,
+    run_id: uuid.UUID,
 ) -> None:
     """Add one evaluation per control to the session; the caller commits."""
     records = evidence.for_run(db, org_id, run_id)
@@ -159,7 +168,6 @@ def overview(db: Session, org_id: uuid.UUID, assets: list[AssetRef]) -> list[Con
                 iso_refs=list(control.iso_refs),
                 severity=control.severity,
                 remediation=control.remediation,
-                automated=control.id in IMPLEMENTED,
                 status=worst([r.status for r in results]),
                 results=results,
             )
