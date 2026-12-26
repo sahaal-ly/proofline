@@ -9,8 +9,7 @@ deterministic rules, and keep a verifiable history.
 
 > **Early development. Not usable for assessments and not production-ready.**
 > It reads GitHub repositories, checks ten controls and can detect changes to what it stored.
-> The token-based checks have been tested only against hand-written fixtures, **not yet with a
-> real token**.
+> It has been run with a real token against one repository only: this one.
 
 ![Evidence collected from this repository, shown in a test organisation](docs/screenshots/evidence.jpg)
 
@@ -23,13 +22,13 @@ deterministic rules, and keep a verifiable history.
 ## Status
 | Works today | Planned |
 |---|---|
-| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Verification of the token checks against real repositories |
+| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Testing against more repositories, including private ones and rulesets |
 | Organisations with `owner`, `analyst`, `viewer` roles | Drift detection |
 | Tenant isolation in the API and in PostgreSQL row-level security | Findings |
 | Evidence from public repositories, with SHA-256 hashes | Dashboard |
 | Hash-chained audit log, verification, signed checkpoints | Reports |
 | Ten deterministic controls | |
-| Encrypted read-only GitHub token (fixture-tested) | |
+| Encrypted read-only GitHub token | |
 | Scheduled collection | |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).

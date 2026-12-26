@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { Button, Card, Field, Problem } from "../../components/ui";
 import { api, type Organisation, type TokenStatus } from "../../lib/api";
 
-// What GitHub's documentation suggests each check needs. Not yet verified with a real token.
+// The set a real collection succeeded with. Whether each one is strictly needed is untested.
 const PERMISSIONS = [
   ["Metadata", "repository details and rulesets"],
   ["Contents", "workflow files (this permission also allows reading source code)"],
@@ -104,8 +104,7 @@ export function Integrations({ organisation }: { organisation: Organisation }) {
           ))}
         </ul>
         <p className="mt-3 text-xs text-zinc-500">
-          This permission list has not been verified against a real token yet. A check whose
-          request is refused reports NOT TESTED.
+          A check whose request is refused reports NOT TESTED.
         </p>
       </Card>
     </>

@@ -35,6 +35,11 @@ def judge(control: Control, records: list[evidence.RunRecord]) -> tuple[Result, 
     for record in cited:
         if not record.intact:
             return untested(f"{record.evidence_type} fails its hash check.")
+    repository = next((r for r in records if r.evidence_type == "github.repository"), None)
+    if repository and repository.outcome != "collected":
+        # Nothing else was asked for, so do not blame a missing token.
+        outcome = repository.outcome.replace("_", " ")
+        return untested(f"The repository could not be read: {outcome}. Check its name.")
     for evidence_type in needed:
         found = by_type.get(evidence_type)
         if found is None:
