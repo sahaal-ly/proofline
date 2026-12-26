@@ -3,38 +3,43 @@
 Last updated: 2026-12-26
 
 ## Current phase
-Phase 2, repository and development environment: **complete**.
+Phase 3, database, authentication and organisation isolation: **complete**.
 
 ## Completed
-- Phase 1 design (approved).
-- Phase 2: public repository, health service, status page, Docker Compose stack, CI.
+- Phase 1: design (approved).
+- Phase 2: public repository, Docker Compose stack, CI.
+- Phase 3: migrations, accounts, sessions, organisations, roles, row-level security, screens.
 
 ## Incomplete
-- Phases 3-12: authentication, organisations, evidence, integrity, controls, GitHub
-  integration, drift, findings, dashboard, reports, security review, release.
+- Phases 4-12: evidence, integrity, controls, GitHub integration, drift, findings,
+  dashboard, reports, security review, release.
 
 ## Known limitations
-- No authentication or TLS; local use only.
-- No database schema or migrations yet (Phase 3).
-- The API connects as the database owner; separate roles arrive in Phase 3.
+- Local use only: no TLS, so cookies are not `Secure` in the Compose stack.
+- No email verification, password reset, password change or MFA.
+- Registration and member invitation reveal whether an email has an account.
+- Signing out ends the current session only; there is no "sign out everywhere".
+- Security events go to the application log. Tamper-evident audit arrives in Phase 5.
+- Expired sessions are refused but not yet deleted.
 - Container base images are pinned by tag, not digest.
-- Starlette warns that its `httpx` test client support is deprecated.
+
+## Known bugs
+None known. Fixed during this phase: the screen did not return to sign-in after sign-out.
 
 ## Test results (local, 2026-12-26)
-- Backend: 8 passed including 1 against real PostgreSQL; ruff and mypy clean.
-- Frontend: 4 passed; type check and build succeeded.
+- Backend: 42 passed, including isolation tests against real PostgreSQL; ruff and mypy clean.
+- Frontend: 10 passed; type check and build succeeded.
 - `pip-audit` and `npm audit`: no known vulnerabilities.
-- Stack: readiness returned 200, then 503 with the database stopped.
-- GitHub Actions: backend, frontend, secrets and stack jobs passed on the first commit.
-- Fresh clone: stack started and readiness returned 200.
+- Browser: register, create organisation, last-owner protection, sign out, sign in.
 
 ## Decisions
-- Phase 1 design approved: GitHub-only MVP, modular monolith, cookie sessions, row-level
-  security, fine-grained token first, UI built with each backend phase.
+- GitHub-only MVP, modular monolith, cookie sessions, fine-grained token first.
+- The API uses a database role that row-level security applies to.
+- Members are added by email of an existing account; no email invitations yet.
 
 ## Open items
 - GitHub permissions in `docs/04` are unverified.
 - Product name needs a check before public launch.
 
 ## Next milestone
-Phase 3: database, authentication and organisation isolation.
+Phase 4: evidence collection and storage.

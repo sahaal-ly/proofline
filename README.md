@@ -8,15 +8,18 @@ PROOFLINE aims to collect technical evidence, evaluate it against security contr
 deterministic rules, and keep a verifiable history.
 
 > **Early development. Not usable for assessments and not production-ready.**
-> Today it is a skeleton: a web page, an API with health checks and a database.
-> No evidence is collected and no controls are evaluated yet.
+> Accounts and organisation isolation work. No evidence is collected and no controls are
+> evaluated yet.
+
+![Organisation overview with its empty evidence state, using test data](docs/screenshots/overview.jpg)
 
 ## Status
 | Works today | Planned |
 |---|---|
-| Liveness and readiness endpoints | Accounts and organisation isolation |
-| Status page | Evidence collection and integrity checks |
-| Docker Compose stack and CI | GitHub integration, ten controls, drift, findings, reports |
+| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Evidence collection and integrity checks |
+| Organisations with `owner`, `analyst`, `viewer` roles | GitHub integration and ten controls |
+| Tenant isolation in the API and in PostgreSQL row-level security | Drift detection and findings |
+| Docker Compose stack, migrations, CI | Reports |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -39,18 +42,26 @@ cd proofline
 docker compose up -d --build --wait
 ```
 Open http://127.0.0.1:8080. Stop with `docker compose down`. It is for local use only: there
-is no TLS or authentication yet.
+is no TLS, so session cookies are not marked `Secure` in this stack. Create the first account
+on the sign-in screen.
 
 ## API
 | Method and path | Meaning |
 |---|---|
 | `GET /api/health/live` | Process is running |
 | `GET /api/health/ready` | 200 if the database is reachable, otherwise 503 |
+| `POST /api/auth/register`, `/login`, `/logout` · `GET /api/auth/me` | Accounts and sessions |
+| `POST`, `GET /api/organisations` · `GET /api/organisations/{org_id}` | Create and read organisations |
+| `GET`, `POST /api/organisations/{org_id}/members` | List members; add one (owner) |
+| `PATCH`, `DELETE /api/organisations/{org_id}/members/{user_id}` | Change role or remove (owner) |
+
+Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
+`proofline_csrf` cookie. Set `PROOFLINE_ENABLE_DOCS=true` on the API for interactive docs.
 
 ## Documentation
 - [Requirements and scope](docs/01-product.md)
 - [Architecture](docs/02-architecture.md)
-- [Database design](docs/03-data-model.md) (planned, not built)
+- [Database design](docs/03-data-model.md) (identity and organisation tables built)
 - [Controls and GitHub permissions](docs/04-controls-and-github.md)
 - [Evidence integrity](docs/05-integrity.md)
 - [Threat model](docs/06-threat-model.md)

@@ -43,7 +43,7 @@ backend/app/
   jobs/          queue, scheduler, worker entry point
 ```
 Each module has `router.py`, `schemas.py`, `service.py`, `models.py` as needed. Modules call
-each other through `service.py` only. An import-boundary test enforces this.
+each other through `service.py`, `dependencies.py` and `schemas.py` only. An import-boundary test enforces this.
 
 ## 4. Frontend screens
 | Route | Screen | Main content |
@@ -60,7 +60,8 @@ each other through `service.py` only. An import-boundary test enforces this.
 | `/reports` | Reports | Generate and download |
 | `/settings` | Settings | Members, roles, freshness limits |
 
-Stack additions: React Router, TanStack Query, API types generated from OpenAPI. Every screen
+Stack additions: React Router, TanStack Query. API types are written by hand for now;
+generating them from OpenAPI is planned. Every screen
 has loading, error and labelled empty states. A control without a working endpoint is not shown.
 
 ## 5. Repository layout

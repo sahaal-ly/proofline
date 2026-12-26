@@ -27,6 +27,7 @@ someone controlling a monitored repository's content, someone with database acce
 | T15 | Prompt injection via evidence (later AI) | AI is read-only, has no tools, never sets status | Injection fixtures |
 | T16 | Denial of service | Request size limits, pagination, job limits | Limit tests |
 
-**Residual risks:** a compromised host exposes keys and data; no MFA in the MVP; in-process
+**Residual risks:** registration and member invitation reveal whether an email has an
+account (no email verification yet); a compromised host exposes keys and data; no MFA in the MVP; in-process
 rate limiting protects a single instance only; a database backup needs its own protection.
 Do not expose the MVP to the internet before the Phase 11 review.

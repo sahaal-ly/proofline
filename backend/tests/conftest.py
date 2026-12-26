@@ -1,4 +1,3 @@
-import os
 from collections.abc import Iterator
 
 import pytest
@@ -12,19 +11,22 @@ from app.main import create_app
 UNREACHABLE_URL = "postgresql+psycopg://fixture:fixture-password@127.0.0.1:1/fixture"
 
 
+def reset_caches() -> None:
+    get_settings.cache_clear()
+    if get_engine.cache_info().currsize:
+        get_engine().dispose()
+    get_engine.cache_clear()
+
+
 @pytest.fixture(autouse=True)
-def clean_caches(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    if not request.node.get_closest_marker("integration"):
-        monkeypatch.setenv("PROOFLINE_DATABASE_URL", UNREACHABLE_URL)
-    elif "PROOFLINE_DATABASE_URL" not in os.environ:
-        pytest.skip("PROOFLINE_DATABASE_URL is not set")
-    get_settings.cache_clear()
-    get_engine.cache_clear()
+def unit_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setenv("PROOFLINE_DATABASE_URL", UNREACHABLE_URL)
+    reset_caches()
     yield
-    get_settings.cache_clear()
-    get_engine.cache_clear()
+    reset_caches()
 
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(create_app())
+    # https so that Secure cookies are sent back, as a browser would.
+    return TestClient(create_app(), base_url="https://testserver")

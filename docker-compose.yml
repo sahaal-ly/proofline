@@ -18,13 +18,29 @@ services:
       timeout: 3s
       retries: 20
 
-  api:
+  migrate:
     build: ./backend
+    command: ["python", "-m", "app.bootstrap"]
     environment:
-      PROOFLINE_DATABASE_URL: postgresql+psycopg://proofline:${POSTGRES_PASSWORD}@db:5432/proofline
+      PROOFLINE_MIGRATION_DATABASE_URL: postgresql+psycopg://proofline:${POSTGRES_PASSWORD}@db:5432/proofline
+      PROOFLINE_APP_DB_PASSWORD: ${PROOFLINE_APP_DB_PASSWORD:?run scripts/init-env.sh first}
     depends_on:
       db:
         condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    build: ./backend
+    environment:
+      # Not the owner: row-level security applies to this role.
+      PROOFLINE_DATABASE_URL: postgresql+psycopg://proofline_app:${PROOFLINE_APP_DB_PASSWORD}@db:5432/proofline
+      # This stack is plain HTTP on 127.0.0.1. Set to true behind TLS.
+      PROOFLINE_COOKIE_SECURE: ${PROOFLINE_COOKIE_SECURE:-false}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
       interval: 10s

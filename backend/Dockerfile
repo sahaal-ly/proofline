@@ -10,7 +10,9 @@ WORKDIR /srv
 RUN useradd --system --uid 10001 proofline
 COPY --from=build /srv/.venv /srv/.venv
 COPY app ./app
+COPY alembic ./alembic
+COPY alembic.ini ./
 USER proofline
 ENV PATH="/srv/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 EXPOSE 8000
-CMD ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--forwarded-allow-ips", "*"]

@@ -3,6 +3,9 @@
 Conventions: UUID primary keys, `timestamptz` in UTC, `org_id NOT NULL` on every tenant table,
 composite foreign keys `(org_id, x_id)` so a row cannot reference another tenant's row.
 
+**Built so far:** users, sessions, login_attempts, organisations, memberships (migration 0001).
+The other tables are design only.
+
 ## Entity relationship diagram
 ```mermaid
 erDiagram
@@ -40,6 +43,7 @@ erDiagram
 | organisations | id, name, slug (unique), created_at | |
 | users | id, email (unique, case-insensitive), password_hash, disabled_at | Global, not tenant-scoped |
 | memberships | (org_id, user_id) PK, role | `owner`, `analyst`, `viewer` |
+| login_attempts | id, email, ip, at | Sliding window for rate limiting |
 | sessions | id, user_id, token_hash (unique), csrf_hash, expires_at, revoked_at | Raw token never stored |
 | integrations | id, org_id, kind, display_name, status, last_success_at, last_error | |
 | integration_credentials | integration_id, org_id, ciphertext, nonce, key_version, expires_at | AES-256-GCM |
@@ -64,9 +68,17 @@ Finding status: `open -> acknowledged -> resolved`, or `risk_accepted` (needs re
 A finding auto-resolves only on a fresh PASS, never because collection failed.
 
 ## Database roles
-- `proofline_owner`: runs Alembic only.
-- `proofline_app`: API and worker; not a table owner; no UPDATE or DELETE on `evidence`,
-  `evaluations` or `audit_events`; `FORCE ROW LEVEL SECURITY` applies.
-- RLS key: `SET LOCAL app.org_id` inside each transaction. Unset means no rows.
-- Lookups that happen before a tenant is known (login, job claiming) get narrow, explicit
-  policies, designed and tested in Phase 3.
+- `proofline` (bootstrap owner): runs `python -m app.bootstrap` (migrations) only.
+- `proofline_runtime`: group role holding the table privileges; cannot log in.
+- `proofline_app`: the login role of the API, a member of the group. No SUPERUSER or
+  BYPASSRLS, and not a table owner.
+- Later tables `evidence`, `evaluations` and `audit_events` get no UPDATE or DELETE grant.
+
+## Row-level security
+Each transaction sets `app.user_id` after authentication and `app.org_id` after the
+membership check. With neither set, tenant tables return no rows. With only `app.user_id`, a
+user sees their own memberships and organisations. `users`, `sessions` and `login_attempts`
+are global and protected by the application.
+
+The policies catch a forgotten filter. They do not stop an attacker who can run arbitrary SQL
+as `proofline_app`, because that role can set the context itself.

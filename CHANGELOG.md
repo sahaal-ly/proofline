@@ -8,3 +8,10 @@
 - Docker Compose stack (web, API, PostgreSQL), bound to localhost.
 - Backend and frontend tests, CI, dependency and secret scanning, Dependabot.
 - README, licence, security policy and contributing guide.
+- Database migrations, and a separate least-privilege database role for the API.
+- Accounts with Argon2id passwords, server-side sessions, CSRF protection and login rate limit.
+- Organisations, member roles and tenant isolation with PostgreSQL row-level security.
+- Sign-in, onboarding, overview and members screens.
+
+### Changed
+- `.env` needs `PROOFLINE_APP_DB_PASSWORD`; run `scripts/init-env.sh` again to add it.
