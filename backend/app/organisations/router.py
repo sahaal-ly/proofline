@@ -56,7 +56,7 @@ def add_member(body: MemberAdd, access: Owner, db: Db) -> MemberOut:
     if user is None:
         raise HTTPException(404, "no account uses that email; ask them to register first")
     try:
-        service.add_member(db, access.org_id, user.id, body.role)
+        service.add_member(db, access.org_id, access.principal.user.id, user.id, body.role)
     except service.AlreadyMember:
         raise HTTPException(409, "already a member") from None
     return MemberOut(user_id=user.id, email=user.email, role=body.role)

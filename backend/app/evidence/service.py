@@ -1,6 +1,8 @@
 """Store observations with their hashes, and read them back."""
 
 import uuid
+from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import UTC
 from typing import Any
 
@@ -32,9 +34,14 @@ def record_fields(evidence: Evidence) -> dict[str, Any]:
 
 
 def add(
-    db: Session, org_id: uuid.UUID, run_id: uuid.UUID, asset_id: uuid.UUID, seen: Observation
+    db: Session,
+    org_id: uuid.UUID,
+    run_id: uuid.UUID,
+    asset_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    seen: Observation,
 ) -> Evidence:
-    """Add to the session; the caller commits."""
+    """Add to the session and the audit chain; the caller commits."""
     evidence = Evidence(
         id=uuid.uuid4(),
         org_id=org_id,
@@ -54,7 +61,46 @@ def add(
     )
     evidence.record_sha256 = integrity.sha256_hex(integrity.canonical_json(record_fields(evidence)))
     db.add(evidence)
+    integrity.append(
+        db,
+        org_id,
+        "evidence.recorded",
+        actor_id,
+        {"evidence_id": str(evidence.id), "record_sha256": evidence.record_sha256},
+    )
     return evidence
+
+
+@dataclass(frozen=True)
+class Checked:
+    id: uuid.UUID
+    record_sha256: str
+    changed: list[str]  # which parts no longer match their hashes
+
+
+def check_all(db: Session, org_id: uuid.UUID) -> Iterator[Checked]:
+    """Recompute every record's hashes from what the database holds now."""
+    query = (
+        select(Evidence)
+        .where(Evidence.org_id == org_id)
+        .order_by(Evidence.collected_at, Evidence.id)
+        .execution_options(yield_per=50, populate_existing=True)
+    )
+    for record in db.execute(query).scalars():
+        pairs = (
+            ("response", integrity.sha256_hex(record.raw_redacted), record.raw_sha256),
+            ("normalised data", _digest(record.normalised), record.normalised_sha256),
+            ("record details", _digest(record_fields(record)), record.record_sha256),
+        )
+        changed = [name for name, now, stored in pairs if now != stored]
+        yield Checked(record.id, record.record_sha256, changed)
+
+
+def _digest(value: Any) -> str | None:
+    try:
+        return integrity.sha256_hex(integrity.canonical_json(value))
+    except (ValueError, TypeError):
+        return None
 
 
 def page(

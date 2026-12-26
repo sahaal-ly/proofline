@@ -68,3 +68,30 @@ export type EvidenceDetail = EvidenceSummary & {
   raw_sha256: string;
   normalised_sha256: string;
 };
+
+export type Checkpoint = {
+  format: string;
+  org_id: string;
+  seq: number;
+  head_hash: string;
+  signed_at: string;
+  key_id: string;
+  public_key: string;
+  signature: string;
+};
+export type Integrity = {
+  entries: number;
+  head_hash: string | null;
+  signing: { available: boolean; public_key: string | null; key_id: string | null };
+  checkpoints: Checkpoint[];
+};
+export type IntegrityReport = {
+  ok: boolean;
+  verified_at: string;
+  entries: number;
+  evidence_records: number;
+  stored_checkpoints: number;
+  anchored_to: number | null;
+  problem_count: number;
+  problems: { kind: string; detail: string; seq: number | null; evidence_id: string | null }[];
+};

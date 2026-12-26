@@ -31,7 +31,7 @@ erDiagram
   findings ||--o{ finding_events : history
   findings ||--o{ finding_evidence : supported_by
   evidence ||--o{ finding_evidence : supports
-  organisations ||--o{ audit_events : records
+  organisations ||--o{ audit_entries : records
   organisations ||--|| audit_chain_heads : tracks
   organisations ||--o{ checkpoints : anchors
   organisations ||--o{ reports : generates
@@ -59,9 +59,9 @@ erDiagram
 | findings | id, org_id, control_id, asset_id, severity, status, title, business_impact, opened_at, resolved_at | One open finding per (control, asset) |
 | finding_events | id, org_id, finding_id, actor_id, from_status, to_status, note, at | |
 | finding_evidence | finding_id, evidence_id, org_id | |
-| audit_events | id, org_id, seq, event_type, actor_type, actor_id, payload (jsonb), payload_sha256, prev_hash, entry_hash, occurred_at | Unique (org_id, seq); insert only |
-| audit_chain_heads | org_id PK, seq, entry_hash | Row lock serialises appends |
-| checkpoints | id, org_id, seq, head_hash, signature, key_id, created_at | |
+| audit_entries | org_id, seq, prev_hash, event_type, actor, payload (jsonb), payload_sha256, occurred_at, entry_hash | PK (org_id, seq); insert only |
+| audit_chain_heads | org_id PK, seq, head_hash | Row lock serialises appends |
+| checkpoints | org_id, seq, key_id, head_hash, signed_at, public_key, signature | PK (org_id, seq, key_id); insert only |
 | reports | id, org_id, created_by, created_at, content_sha256, body | |
 | jobs | id, org_id, kind, payload, run_after, attempts, locked_at, status | |
 
@@ -73,7 +73,7 @@ A finding auto-resolves only on a fresh PASS, never because collection failed.
 - `proofline_runtime`: group role holding the table privileges; cannot log in.
 - `proofline_app`: the login role of the API, a member of the group. No SUPERUSER or
   BYPASSRLS, and not a table owner.
-- Later tables `evidence`, `evaluations` and `audit_events` get no UPDATE or DELETE grant.
+- Later tables `evidence`, `evaluations` and `audit_entries` get no UPDATE or DELETE grant.
 
 ## Row-level security
 Each transaction sets `app.user_id` after authentication and `app.org_id` after the

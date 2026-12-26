@@ -69,7 +69,11 @@ export function EvidenceDetail({ organisation }: { organisation: Organisation })
               ))}
             </dl>
             <p className="mt-4 text-xs text-zinc-500">
-              Hashes are recorded at collection. Verifying them is not built yet.
+              Hashes are recorded at collection. Check them on the{" "}
+              <Link to="/integrity" className="text-sky-300 underline">
+                Integrity
+              </Link>{" "}
+              screen.
             </p>
           </Card>
           <Card title="Normalised data">

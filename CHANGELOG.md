@@ -15,6 +15,11 @@
 - Collector for public GitHub repositories (no token), with redaction and failure classification.
 - Insert-only evidence storage with SHA-256 hashes.
 - Repositories and evidence explorer screens.
+- Per-organisation hash-chained audit log; existing evidence is added to it on upgrade.
+- Verification of evidence, chain and checkpoints; Ed25519-signed checkpoints.
+- Chain export and an offline checkpoint verifier.
+- Integrity screen.
 
 ### Changed
 - `.env` needs `PROOFLINE_APP_DB_PASSWORD`; run `scripts/init-env.sh` again to add it.
+- `.env` gains `PROOFLINE_SIGNING_KEY`; run `scripts/init-env.sh` again.

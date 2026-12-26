@@ -8,20 +8,23 @@ PROOFLINE aims to collect technical evidence, evaluate it against security contr
 deterministic rules, and keep a verifiable history.
 
 > **Early development. Not usable for assessments and not production-ready.**
-> It collects a small amount of evidence from **public** GitHub repositories. No controls are
-> evaluated yet, and stored hashes are not yet verified.
+> It collects a small amount of evidence from **public** GitHub repositories and can check that
+> what it stored has not changed. No controls are evaluated yet.
 
 ![Evidence collected from this repository, shown in a test organisation](docs/screenshots/evidence.jpg)
+
+![Verification after one record was deliberately edited in a throwaway database](docs/screenshots/integrity.jpg)
 
 ## Status
 | Works today | Planned |
 |---|---|
-| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Evidence collection and integrity checks |
-| Organisations with `owner`, `analyst`, `viewer` roles | GitHub integration and ten controls |
-| Tenant isolation in the API and in PostgreSQL row-level security | Drift detection and findings |
-| Docker Compose stack, migrations, CI | Reports |
-| Evidence from public GitHub repositories, with SHA-256 hashes | Private repositories (read-only token) |
-| Evidence explorer with filters | Hash verification and audit chain |
+| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Ten GitHub controls with deterministic results |
+| Organisations with `owner`, `analyst`, `viewer` roles | Private repositories (read-only token) |
+| Tenant isolation in the API and in PostgreSQL row-level security | Scheduled collection |
+| Docker Compose stack, migrations, CI | Drift detection and findings |
+| Evidence from public GitHub repositories, with SHA-256 hashes | Reports |
+| Evidence explorer with filters |  |
+| Hash-chained audit log, verification, signed checkpoints |  |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -44,6 +47,9 @@ cd proofline
 ./scripts/init-env.sh
 docker compose up -d --build --wait
 ```
+`init-env.sh` also creates the checkpoint signing key. After pulling a new version, run it
+again: it adds missing values and never changes existing ones.
+
 Open http://127.0.0.1:8080. Stop with `docker compose down`. It is for local use only: there
 is no TLS, so session cookies are not marked `Secure` in this stack. Create the first account
 on the sign-in screen.
@@ -61,6 +67,9 @@ on the sign-in screen.
 | `DELETE /api/organisations/{org_id}/repositories/{asset_id}` | Stop monitoring (evidence is kept) |
 | `POST /api/organisations/{org_id}/repositories/{asset_id}/collect` | Collect now (owner, analyst) |
 | `GET /api/organisations/{org_id}/evidence` · `/{evidence_id}` | Browse evidence |
+| `GET /api/organisations/{org_id}/integrity` · `/chain` | Chain status, checkpoints; export the chain |
+| `POST /api/organisations/{org_id}/integrity/verify` | Verify, optionally against a saved checkpoint |
+| `POST /api/organisations/{org_id}/integrity/checkpoints` | Sign the current position (owner, analyst) |
 
 Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
 `proofline_csrf` cookie. Set `PROOFLINE_ENABLE_DOCS=true` on the API for interactive docs.
@@ -68,7 +77,7 @@ Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
 ## Documentation
 - [Requirements and scope](docs/01-product.md)
 - [Architecture](docs/02-architecture.md)
-- [Database design](docs/03-data-model.md) (identity, organisation and evidence tables built)
+- [Database design](docs/03-data-model.md) (identity, organisation, evidence and integrity tables built)
 - [Controls and GitHub permissions](docs/04-controls-and-github.md)
 - [Evidence integrity](docs/05-integrity.md)
 - [Threat model](docs/06-threat-model.md)

@@ -9,7 +9,7 @@
    evidence_type, source_uri, collected_at (UTC, microseconds), collector_version,
    schema_version, http_status, outcome, raw_sha256, normalised_sha256}.
 
-Steps 1-4 are built. Verification, the audit chain and checkpoints are not.
+All of this page is built except evaluation and finding events, which do not exist yet.
 
 Redaction removes fields by name and drops parts no control needs. It cannot clean secrets
 written into free text that is kept, such as a ruleset parameter. The hash covers the
@@ -18,8 +18,12 @@ written into free text that is kept, such as a ruleset parameter. The hash cover
 ## Audit chain (one per organisation)
 `entry_hash = SHA-256(canonical{org, seq, prev_hash, event_type, actor, payload_sha256, occurred_at})`
 
-Evidence creation events carry `record_sha256`; evaluations, finding changes and security
-events are chained too. Appends lock `audit_chain_heads` so two writers cannot fork the chain.
+Chained today: evidence (`record_sha256`), organisation creation, member changes and
+repository changes. Sign-in events are not. Appends lock `audit_chain_heads` so two writers
+cannot fork the chain.
+
+Evidence collected before the chain existed is added by the migration as `evidence.adopted`.
+The chain vouches for those records from the upgrade, not from their collection time.
 
 ## Checkpoints
 An Ed25519 signature over {org, seq, head_hash, time}. The private key lives outside the
@@ -27,9 +31,24 @@ database. You export the checkpoint somewhere the server cannot rewrite (for exa
 release asset or another machine). Verification can run offline with a small standalone script
 and the public key.
 
+A checkpoint is only signed after verification passes. The key is `PROOFLINE_SIGNING_KEY`;
+in the local stack it sits in `.env` on the same machine, so whoever controls that machine
+has both the database and the key.
+
 ## Verification
-Recompute record hashes, walk the chain, confirm sequence has no gaps, compare with the head
-and with every supplied checkpoint. Report the first mismatch.
+Recompute record hashes, walk the chain, confirm the sequence has no gaps, compare with the
+head, stored checkpoints and one supplied checkpoint. Every mismatch is counted; the first 50
+are listed. It reads one database snapshot.
+
+Offline, from `backend/`, with the public key you noted earlier (this checks the chain and
+checkpoint, not the evidence records):
+
+```bash
+uv run python -m app.integrity.offline chain.json checkpoint.json --public-key <hex>
+```
+
+Changing the signing key makes earlier checkpoints fail verification. There is no key
+rotation yet.
 
 ## What this does and does not prove
 | Threat | Detected? |

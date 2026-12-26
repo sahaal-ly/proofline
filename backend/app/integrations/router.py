@@ -26,7 +26,9 @@ def list_repositories(access: AnyMember, db: Db) -> list[RepositoryOut]:
 @router.post("", status_code=201)
 def add_repository(body: RepositoryAdd, access: Editor, db: Db) -> RepositoryOut:
     try:
-        asset = service.add_repository(db, access.org_id, body.full_name.strip())
+        asset = service.add_repository(
+            db, access.org_id, access.principal.user.id, body.full_name.strip()
+        )
     except service.InvalidName:
         raise HTTPException(422, "use the form owner/repository") from None
     except service.Conflict:
@@ -39,7 +41,7 @@ def add_repository(body: RepositoryAdd, access: Editor, db: Db) -> RepositoryOut
 @router.delete("/{asset_id}", status_code=204)
 def stop_monitoring(asset_id: uuid.UUID, access: Editor, db: Db) -> None:
     try:
-        service.stop_monitoring(db, access.org_id, asset_id)
+        service.stop_monitoring(db, access.org_id, access.principal.user.id, asset_id)
     except service.UnknownRepository:
         raise HTTPException(404, "not found") from None
 
@@ -47,7 +49,9 @@ def stop_monitoring(asset_id: uuid.UUID, access: Editor, db: Db) -> None:
 @router.post("/{asset_id}/collect", status_code=201)
 def collect(asset_id: uuid.UUID, access: Editor, db: Db, github: GitHub) -> RunOut:
     try:
-        run, outcomes = service.collect(db, github, access.org_id, asset_id)
+        run, outcomes = service.collect(
+            db, github, access.org_id, access.principal.user.id, asset_id
+        )
     except service.UnknownRepository:
         raise HTTPException(404, "not found") from None
     except service.CoolingDown:

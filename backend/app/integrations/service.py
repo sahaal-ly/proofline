@@ -11,6 +11,7 @@ from app.evidence import service as evidence
 from app.evidence.schemas import Outcome
 from app.integrations.github import collector
 from app.integrations.models import Asset, CollectionRun, Integration
+from app.integrity import service as integrity
 
 logger = logging.getLogger("proofline.collection")
 
@@ -54,7 +55,7 @@ def _integration(db: Session, org_id: uuid.UUID) -> Integration:
     return found
 
 
-def add_repository(db: Session, org_id: uuid.UUID, full_name: str) -> Asset:
+def add_repository(db: Session, org_id: uuid.UUID, actor_id: uuid.UUID, full_name: str) -> Asset:
     """Register a repository, or resume one that was stopped. Contacts nobody."""
     if not collector.FULL_NAME.fullmatch(full_name):
         raise InvalidName
@@ -79,6 +80,10 @@ def add_repository(db: Session, org_id: uuid.UUID, full_name: str) -> Asset:
             )
             db.add(asset)
         asset.active = True
+        db.flush()
+        integrity.append(
+            db, org_id, "repository.added", actor_id, {"asset_id": str(asset.id), "name": full_name}
+        )
         db.commit()
     except IntegrityError as error:  # someone added it at the same moment
         db.rollback()
@@ -94,14 +99,17 @@ def _locked_asset(db: Session, org_id: uuid.UUID, asset_id: uuid.UUID) -> Asset:
     return asset
 
 
-def stop_monitoring(db: Session, org_id: uuid.UUID, asset_id: uuid.UUID) -> None:
+def stop_monitoring(
+    db: Session, org_id: uuid.UUID, actor_id: uuid.UUID, asset_id: uuid.UUID
+) -> None:
     """Evidence already collected is kept."""
     _locked_asset(db, org_id, asset_id).active = False
+    integrity.append(db, org_id, "repository.stopped", actor_id, {"asset_id": str(asset_id)})
     db.commit()
 
 
 def collect(
-    db: Session, http: httpx.Client, org_id: uuid.UUID, asset_id: uuid.UUID
+    db: Session, http: httpx.Client, org_id: uuid.UUID, actor_id: uuid.UUID, asset_id: uuid.UUID
 ) -> tuple[CollectionRun, dict[str, str]]:
     asset = _locked_asset(db, org_id, asset_id)
     if not asset.active:
@@ -118,7 +126,7 @@ def collect(
 
     observations = collector.collect(http, asset.name)
     for seen in observations:
-        evidence.add(db, org_id, run.id, asset.id, seen)
+        evidence.add(db, org_id, run.id, asset.id, actor_id, seen)
     good = sum(seen.outcome is Outcome.COLLECTED for seen in observations)
     run.status = "succeeded" if good == len(observations) else "partial" if good else "failed"
     run.finished_at = datetime.now(UTC)

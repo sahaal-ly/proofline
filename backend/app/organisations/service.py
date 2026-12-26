@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.db import set_context
+from app.integrity import service as integrity
 from app.organisations.models import Membership, Organisation
 from app.organisations.schemas import Role
 
@@ -34,6 +35,8 @@ def create(db: Session, name: str, owner_id: uuid.UUID) -> Organisation:
     db.add(organisation)
     db.flush()
     db.add(Membership(org_id=org_id, user_id=owner_id, role=Role.OWNER))
+    db.flush()
+    integrity.append(db, org_id, "organisation.created", owner_id, {"org_id": str(org_id)})
     db.commit()
     logger.info("organisation_created org=%s by=%s", org_id, owner_id)
     return organisation
@@ -66,9 +69,14 @@ def members(db: Session, org_id: uuid.UUID) -> list[Membership]:
     return list(db.execute(query).scalars())
 
 
-def add_member(db: Session, org_id: uuid.UUID, user_id: uuid.UUID, role: Role) -> None:
+def add_member(
+    db: Session, org_id: uuid.UUID, actor_id: uuid.UUID, user_id: uuid.UUID, role: Role
+) -> None:
     db.add(Membership(org_id=org_id, user_id=user_id, role=role))
     try:
+        db.flush()
+        payload = {"user_id": str(user_id), "role": str(role)}
+        integrity.append(db, org_id, "member.added", actor_id, payload)
         db.commit()
     except IntegrityError as error:
         db.rollback()
@@ -96,5 +104,8 @@ def change_member(
         db.delete(target)
     else:
         target.role = role
+    event = "member.removed" if role is None else "member.role_changed"
+    payload = {"user_id": str(user_id), "role": str(role) if role else None}
+    integrity.append(db, org_id, event, actor_id, payload)
     db.commit()
     logger.info("member_changed org=%s user=%s role=%s by=%s", org_id, user_id, role, actor_id)

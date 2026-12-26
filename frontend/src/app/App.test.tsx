@@ -142,4 +142,54 @@ describe("App", () => {
     expect(await screen.findByText(hostile)).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
   });
+
+  it("claims nothing until verification runs, then lists what failed", async () => {
+    const signing = { available: true, public_key: "a".repeat(64), key_id: "fixture" };
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/integrity": [
+        200,
+        { entries: 5, head_hash: "b".repeat(64), signing, checkpoints: [] },
+      ],
+      "/api/organisations/o1/integrity/verify": [
+        200,
+        {
+          ok: false,
+          verified_at: "2026-01-01T00:00:00Z",
+          entries: 5,
+          evidence_records: 3,
+          stored_checkpoints: 0,
+          anchored_to: null,
+          problem_count: 1,
+          problems: [
+            { kind: "evidence_changed", detail: "response no longer matches its hash", seq: null, evidence_id: "e1" },
+          ],
+        },
+      ],
+    });
+    show("/integrity");
+    expect(await screen.findByText("Not verified in this visit.")).toBeTruthy();
+    expect(screen.queryByText("No problems found")).toBeNull();
+    // The fixture user is a viewer.
+    expect(screen.queryByRole("button", { name: "Sign checkpoint" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Verify now" }));
+    expect(await screen.findByText("1 problem(s) found")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open record" })).toBeTruthy();
+  });
+
+  it("sends a chosen checkpoint file with verification", async () => {
+    const fetch = fixtureApi(signedIn);
+    show("/integrity");
+    const file = new File([JSON.stringify({ seq: 5 })], "checkpoint.json");
+    fireEvent.change(await screen.findByLabelText("Saved checkpoint (optional)"), {
+      target: { files: [file] },
+    });
+    await waitFor(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Verify/ }));
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/organisations/o1/integrity/verify",
+        expect.objectContaining({ body: JSON.stringify({ checkpoint: { seq: 5 } }) }),
+      );
+    });
+  });
 });

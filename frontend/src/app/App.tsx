@@ -6,6 +6,7 @@ import { Button, Problem, field } from "../components/ui";
 import { AuthScreen } from "../features/auth/AuthScreen";
 import { EvidenceDetail } from "../features/evidence/EvidenceDetail";
 import { EvidenceList } from "../features/evidence/EvidenceList";
+import { Integrity } from "../features/integrity/Integrity";
 import { Members } from "../features/organisations/Members";
 import { Onboarding } from "../features/organisations/Onboarding";
 import { Overview } from "../features/organisations/Overview";
@@ -80,6 +81,9 @@ function Workspace({ user }: { user: User }) {
           <Link to="/evidence" className="hover:text-sky-300">
             Evidence
           </Link>
+          <Link to="/integrity" className="hover:text-sky-300">
+            Integrity
+          </Link>
           <Link to="/settings" className="hover:text-sky-300">
             Settings
           </Link>
@@ -120,6 +124,7 @@ function Workspace({ user }: { user: User }) {
             <Route path="/repositories" element={withOrganisation((o) => <Repositories key={o.id} organisation={o} />)} />
             <Route path="/evidence" element={withOrganisation((o) => <EvidenceList key={o.id} organisation={o} />)} />
             <Route path="/evidence/:evidenceId" element={withOrganisation((o) => <EvidenceDetail key={o.id} organisation={o} />)} />
+            <Route path="/integrity" element={withOrganisation((o) => <Integrity key={o.id} organisation={o} />)} />
             <Route path="/settings" element={withOrganisation((o) => <Members key={o.id} organisation={o} />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

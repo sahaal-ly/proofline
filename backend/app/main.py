@@ -10,6 +10,7 @@ from app.core.security_headers import add_security_headers
 from app.evidence.router import router as evidence_router
 from app.identity.router import router as auth_router
 from app.integrations.router import router as repositories_router
+from app.integrity.router import router as integrity_router
 from app.organisations.router import router as organisations_router
 
 
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
         organisations_router,
         repositories_router,
         evidence_router,
+        integrity_router,
     ):
         app.include_router(router, prefix="/api")
     return app
