@@ -12,6 +12,9 @@
 - Accounts with Argon2id passwords, server-side sessions, CSRF protection and login rate limit.
 - Organisations, member roles and tenant isolation with PostgreSQL row-level security.
 - Sign-in, onboarding, overview and members screens.
+- Collector for public GitHub repositories (no token), with redaction and failure classification.
+- Insert-only evidence storage with SHA-256 hashes.
+- Repositories and evidence explorer screens.
 
 ### Changed
 - `.env` needs `PROOFLINE_APP_DB_PASSWORD`; run `scripts/init-env.sh` again to add it.

@@ -3,8 +3,9 @@
 Conventions: UUID primary keys, `timestamptz` in UTC, `org_id NOT NULL` on every tenant table,
 composite foreign keys `(org_id, x_id)` so a row cannot reference another tenant's row.
 
-**Built so far:** users, sessions, login_attempts, organisations, memberships (migration 0001).
-The other tables are design only.
+**Built so far:** identity and organisation tables (migration 0001); integrations, assets,
+collection_runs and evidence (0002). Columns for credentials, status and errors on
+integrations and runs arrive with Phase 7. The other tables are design only.
 
 ## Entity relationship diagram
 ```mermaid

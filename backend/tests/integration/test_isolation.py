@@ -27,7 +27,8 @@ def organisation_routes() -> list[tuple[str, str]]:
 
 
 def url(path: str, org_id: str, user_id: str) -> str:
-    return re.sub(r"\{user_id\}", user_id, path.replace("{org_id}", org_id))
+    path = path.replace("{org_id}", org_id).replace("{user_id}", user_id)
+    return re.sub(r"\{\w+_id\}", str(uuid.uuid4()), path)
 
 
 def test_there_are_routes_to_check() -> None:

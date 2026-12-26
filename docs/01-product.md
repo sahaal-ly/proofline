@@ -42,6 +42,9 @@ deterministic rules, and keeps a verifiable history.
 | HTML report | AI analyst | Billing, SSO, custom rule builder |
 | Core screens | Manual evidence upload | Microservices, Kubernetes |
 
+**Change during Phase 4:** a token-free collector for public repositories was built ahead of
+Phase 7, so the evidence screens show real data rather than fixtures.
+
 ## 6. Requirements I am challenging
 1. **Docker, AWS, AI and PDF in the first release.** Each is a project of its own. One
    integration that is correct and tested is more convincing than three shallow ones.

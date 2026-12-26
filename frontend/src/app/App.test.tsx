@@ -95,4 +95,51 @@ describe("App", () => {
     show("/settings");
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
   });
+
+  it("lets a viewer see repositories without any editing controls", async () => {
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/repositories": [
+        200,
+        [{ id: "r1", name: "fixture-org/repo", active: true, last_attempt_at: null }],
+      ],
+    });
+    show("/repositories");
+    expect(await screen.findByText("fixture-org/repo")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Collect now" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+  });
+
+  it("shows a labelled empty state when there is no evidence", async () => {
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/repositories": [200, []],
+      "/api/organisations/o1/evidence?limit=25&offset=0": [200, { total: 0, items: [] }],
+    });
+    show("/evidence");
+    expect(await screen.findByText(/No evidence yet/)).toBeTruthy();
+  });
+
+  it("renders hostile stored text as text, not markup", async () => {
+    const hostile = '<img src=x onerror="alert(1)">';
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/evidence/e1": [
+        200,
+        {
+          id: "e1",
+          evidence_type: "github.repository",
+          outcome: "collected",
+          http_status: 200,
+          source_uri: "https://api.github.com/repos/a/b",
+          collected_at: "2026-01-01T00:00:00Z",
+          normalised: { name: hostile },
+          raw_redacted: hostile,
+        },
+      ],
+    });
+    show("/evidence/e1");
+    expect(await screen.findByText(hostile)).toBeTruthy();
+    expect(document.querySelector("img")).toBeNull();
+  });
 });

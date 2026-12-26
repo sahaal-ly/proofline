@@ -34,6 +34,12 @@ NOT_TESTED.
 permission, a disabled feature or a plan limit. Each collector classifies the response
 explicitly; anything unrecognised becomes NOT_TESTED, never PASS or FAIL.
 
+## Built: public collector (`github-public/1`)
+No token. For a public repository it reads the repository, its default branch and the ruleset
+rules of that branch. The latest commit is dropped from the branch response before storage.
+It cannot see classic branch protection details, only whether the branch is protected, so it
+is not enough on its own for PL-GH-01 to 04.
+
 ## GitHub permissions (read-only, selected repositories)
 Fine-grained personal access token with expiry. **These are expected values, not yet verified.**
 Phase 7 confirms each against a real test repository using GitHub's

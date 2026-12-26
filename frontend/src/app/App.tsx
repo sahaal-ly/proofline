@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 
-import { Button, Card, Problem, field } from "../components/ui";
+import { Button, Problem, field } from "../components/ui";
 import { AuthScreen } from "../features/auth/AuthScreen";
+import { EvidenceDetail } from "../features/evidence/EvidenceDetail";
+import { EvidenceList } from "../features/evidence/EvidenceList";
 import { Members } from "../features/organisations/Members";
 import { Onboarding } from "../features/organisations/Onboarding";
+import { Overview } from "../features/organisations/Overview";
+import { Repositories } from "../features/repositories/Repositories";
 import { SystemStatus } from "../features/system/SystemStatus";
 import { api, ApiError, type Organisation, type User } from "../lib/api";
 import { endSession } from "../lib/queryClient";
@@ -57,6 +61,8 @@ function Workspace({ user }: { user: User }) {
 
   const list = organisations.data ?? [];
   const current = list.find((o) => o.id === selected) ?? list[0];
+  const withOrganisation = (screen: (organisation: Organisation) => ReactNode) =>
+    current ? screen(current) : <Navigate to="/onboarding" replace />;
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
@@ -67,6 +73,12 @@ function Workspace({ user }: { user: User }) {
         <nav className="flex gap-4 text-sm text-zinc-300">
           <Link to="/" className="hover:text-sky-300">
             Overview
+          </Link>
+          <Link to="/repositories" className="hover:text-sky-300">
+            Repositories
+          </Link>
+          <Link to="/evidence" className="hover:text-sky-300">
+            Evidence
           </Link>
           <Link to="/settings" className="hover:text-sky-300">
             Settings
@@ -104,35 +116,11 @@ function Workspace({ user }: { user: User }) {
         ) : (
           <Routes>
             <Route path="/onboarding" element={<Onboarding onCreated={setSelected} />} />
-            <Route
-              path="/"
-              element={
-                current ? (
-                  <>
-                    <h1 className="text-xl font-semibold">{current.name}</h1>
-                    <Card title="Security evidence">
-                      <p className="text-sm text-zinc-400">
-                        No evidence yet. Collection and control checks are not built, so there is
-                        no compliance status to show.
-                      </p>
-                    </Card>
-                    <SystemStatus />
-                  </>
-                ) : (
-                  <Navigate to="/onboarding" replace />
-                )
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                current ? (
-                  <Members key={current.id} organisation={current} />
-                ) : (
-                  <Navigate to="/onboarding" replace />
-                )
-              }
-            />
+            <Route path="/" element={withOrganisation((o) => <Overview key={o.id} organisation={o} />)} />
+            <Route path="/repositories" element={withOrganisation((o) => <Repositories key={o.id} organisation={o} />)} />
+            <Route path="/evidence" element={withOrganisation((o) => <EvidenceList key={o.id} organisation={o} />)} />
+            <Route path="/evidence/:evidenceId" element={withOrganisation((o) => <EvidenceDetail key={o.id} organisation={o} />)} />
+            <Route path="/settings" element={withOrganisation((o) => <Members key={o.id} organisation={o} />)} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}

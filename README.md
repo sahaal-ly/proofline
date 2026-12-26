@@ -8,10 +8,10 @@ PROOFLINE aims to collect technical evidence, evaluate it against security contr
 deterministic rules, and keep a verifiable history.
 
 > **Early development. Not usable for assessments and not production-ready.**
-> Accounts and organisation isolation work. No evidence is collected and no controls are
-> evaluated yet.
+> It collects a small amount of evidence from **public** GitHub repositories. No controls are
+> evaluated yet, and stored hashes are not yet verified.
 
-![Organisation overview with its empty evidence state, using test data](docs/screenshots/overview.jpg)
+![Evidence collected from this repository, shown in a test organisation](docs/screenshots/evidence.jpg)
 
 ## Status
 | Works today | Planned |
@@ -20,6 +20,8 @@ deterministic rules, and keep a verifiable history.
 | Organisations with `owner`, `analyst`, `viewer` roles | GitHub integration and ten controls |
 | Tenant isolation in the API and in PostgreSQL row-level security | Drift detection and findings |
 | Docker Compose stack, migrations, CI | Reports |
+| Evidence from public GitHub repositories, with SHA-256 hashes | Private repositories (read-only token) |
+| Evidence explorer with filters | Hash verification and audit chain |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -29,6 +31,7 @@ flowchart LR
   B[Browser] -->|127.0.0.1:8080| W[nginx + React]
   W -->|/api| A[FastAPI]
   A --> P[(PostgreSQL)]
+  A -->|public read-only, no token| G[GitHub API]
 ```
 The target design is in [docs/02-architecture.md](docs/02-architecture.md).
 
@@ -54,6 +57,10 @@ on the sign-in screen.
 | `POST`, `GET /api/organisations` · `GET /api/organisations/{org_id}` | Create and read organisations |
 | `GET`, `POST /api/organisations/{org_id}/members` | List members; add one (owner) |
 | `PATCH`, `DELETE /api/organisations/{org_id}/members/{user_id}` | Change role or remove (owner) |
+| `GET`, `POST /api/organisations/{org_id}/repositories` | List or add monitored repositories |
+| `DELETE /api/organisations/{org_id}/repositories/{asset_id}` | Stop monitoring (evidence is kept) |
+| `POST /api/organisations/{org_id}/repositories/{asset_id}/collect` | Collect now (owner, analyst) |
+| `GET /api/organisations/{org_id}/evidence` · `/{evidence_id}` | Browse evidence |
 
 Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
 `proofline_csrf` cookie. Set `PROOFLINE_ENABLE_DOCS=true` on the API for interactive docs.
@@ -61,7 +68,7 @@ Writes by a signed-in user need the `X-CSRF-Token` header with the value of the
 ## Documentation
 - [Requirements and scope](docs/01-product.md)
 - [Architecture](docs/02-architecture.md)
-- [Database design](docs/03-data-model.md) (identity and organisation tables built)
+- [Database design](docs/03-data-model.md) (identity, organisation and evidence tables built)
 - [Controls and GitHub permissions](docs/04-controls-and-github.md)
 - [Evidence integrity](docs/05-integrity.md)
 - [Threat model](docs/06-threat-model.md)

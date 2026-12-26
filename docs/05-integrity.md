@@ -5,10 +5,15 @@
 2. `raw_sha256` = SHA-256 of the stored redacted bytes.
 3. Normalise to a versioned schema; serialise as canonical JSON (RFC 8785);
    `normalised_sha256` = SHA-256 of those bytes.
-4. `record_sha256` = SHA-256 of canonical JSON of {org, id, asset, type, source, collected_at,
-   collector_version, schema_version, outcome, raw_sha256, normalised_sha256}.
+4. `record_sha256` = SHA-256 of canonical JSON of {org_id, id, run_id, asset_id,
+   evidence_type, source_uri, collected_at (UTC, microseconds), collector_version,
+   schema_version, http_status, outcome, raw_sha256, normalised_sha256}.
 
-The hash covers the **redacted** response, so it cannot be compared with GitHub's original.
+Steps 1-4 are built. Verification, the audit chain and checkpoints are not.
+
+Redaction removes fields by name and drops parts no control needs. It cannot clean secrets
+written into free text that is kept, such as a ruleset parameter. The hash covers the
+**redacted** response, so it cannot be compared with GitHub's original.
 
 ## Audit chain (one per organisation)
 `entry_hash = SHA-256(canonical{org, seq, prev_hash, event_type, actor, payload_sha256, occurred_at})`

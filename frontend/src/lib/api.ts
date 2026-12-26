@@ -40,3 +40,31 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   }
   return data as T;
 }
+
+export type Repository = {
+  id: string;
+  name: string;
+  active: boolean;
+  last_attempt_at: string | null;
+};
+export type Run = { id: string; status: string; outcomes: Record<string, string> };
+export type EvidenceSummary = {
+  id: string;
+  asset_id: string;
+  evidence_type: string;
+  collected_at: string;
+  outcome: string;
+  http_status: number | null;
+  record_sha256: string;
+};
+export type EvidencePage = { total: number; items: EvidenceSummary[] };
+export type EvidenceDetail = EvidenceSummary & {
+  run_id: string;
+  source_uri: string;
+  collector_version: string;
+  schema_version: number;
+  normalised: Record<string, unknown>;
+  raw_redacted: string;
+  raw_sha256: string;
+  normalised_sha256: string;
+};

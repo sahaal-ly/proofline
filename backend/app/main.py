@@ -7,7 +7,9 @@ from app import health
 from app.core.config import get_settings
 from app.core.http import reject_cross_origin_writes, validation_error
 from app.core.security_headers import add_security_headers
+from app.evidence.router import router as evidence_router
 from app.identity.router import router as auth_router
+from app.integrations.router import router as repositories_router
 from app.organisations.router import router as organisations_router
 
 
@@ -24,6 +26,12 @@ def create_app() -> FastAPI:
     app.middleware("http")(reject_cross_origin_writes)
     app.middleware("http")(add_security_headers)  # added last, so it wraps every response
     app.add_exception_handler(RequestValidationError, validation_error)
-    for router in (health.router, auth_router, organisations_router):
+    for router in (
+        health.router,
+        auth_router,
+        organisations_router,
+        repositories_router,
+        evidence_router,
+    ):
         app.include_router(router, prefix="/api")
     return app
