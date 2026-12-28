@@ -74,7 +74,7 @@ export function Dashboard({ organisation }: { organisation: Organisation }) {
         {organisation.role !== "viewer" && (
           <span className="ml-auto">
             <Button onClick={report} disabled={busy}>
-              {busy ? "Building report" : "Download PDF report"}
+              {busy ? "Building report" : "Download report"}
             </Button>
           </span>
         )}

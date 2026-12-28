@@ -37,7 +37,7 @@ export async function download(path: string): Promise<void> {
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = name ?? "proofline-report.pdf";
+  link.download = name ?? "proofline-report.html";
   link.click();
   URL.revokeObjectURL(url);
 }

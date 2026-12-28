@@ -29,7 +29,7 @@ deterministic rules, and keep a verifiable history.
 | Hash-chained audit log, verification, signed checkpoints | Independent security review |
 | Ten deterministic controls, scheduled collection | TLS, MFA, email verification, password reset |
 | Change timeline, findings with severity and remediation | AI analyst |
-| Dashboard and PDF report | Integrations other than GitHub |
+| Dashboard and HTML report | Integrations other than GitHub |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -81,7 +81,7 @@ on the sign-in screen.
 | `GET /api/organisations/{org_id}/findings` · `PATCH .../{finding_id}` | List findings; update status (owner, analyst) |
 | `GET /api/organisations/{org_id}/drift` | Changes between collections |
 | `GET /api/organisations/{org_id}/integrity/activity` | Latest audit entries |
-| `POST /api/organisations/{org_id}/reports` | Build a PDF report (owner, analyst) |
+| `POST /api/organisations/{org_id}/reports` | Build an HTML report (owner, analyst) |
 | `GET`, `PUT`, `DELETE /api/organisations/{org_id}/github-token` | Token status; connect or remove (owner) |
 
 Writes by a signed-in user need the `X-CSRF-Token` header with the value of the

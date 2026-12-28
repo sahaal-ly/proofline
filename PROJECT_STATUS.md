@@ -17,7 +17,8 @@ Phases 8-11 built. Phase 8 still needs a real setting change to be observed. Pha
 
 - Phase 8: drift detection and findings.
 - Phase 9: dashboard, findings and change screens.
-- Phase 10: PDF report (planned as HTML in the design; PDF chosen instead).
+- Phase 10: HTML report (print it to PDF from the browser). A PDF library was dropped because
+  it pulled in a dependency with an unfixed advisory.
 - Phase 11: rate limits on verification and reports, scans, threat model review (self-review).
 
 ## Incomplete
@@ -37,7 +38,7 @@ Phases 8-11 built. Phase 8 still needs a real setting change to be observed. Pha
 - Verification runs on demand inside the web request and reads all of an organisation's
   evidence. It is limited to 10 a minute per organisation, in one process only.
 - Findings and reports have no pagination. A change is found only if it is still there at
-  the next collection. The PDF cannot show characters outside Latin-1.
+  the next collection.
 - Signing key and database are on the same machine; no key rotation.
 - Truncation or a full rewrite is only detected against a checkpoint saved elsewhere.
 - Unauthenticated GitHub limit: 60 requests an hour, shared by all organisations.
@@ -54,7 +55,7 @@ None known.
 - `pip-audit`, `npm audit`, `gitleaks`: nothing found. `bandit`: 5 notes, reviewed as false
   positives (label strings, a type assert, a `SafeLoader` subclass, XML escaping only).
 - Fresh throwaway stack: two public repositories collected, findings opened, one updated in
-  the browser, PDF report generated through the API.
+  the browser, report generated through the API.
 
 ## Decisions
 - GitHub-only MVP, modular monolith, cookie sessions, fine-grained token first.

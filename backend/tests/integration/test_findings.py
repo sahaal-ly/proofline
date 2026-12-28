@@ -147,8 +147,8 @@ def test_report_and_activity(alice: Tenant, owner_db: psycopg.Connection) -> Non
     Repo(alice, owner_db).collect(unprotected)
     response = alice.user.client.post(f"{alice.base}/reports")
     assert response.status_code == 200, response.text
-    assert response.content.startswith(b"%PDF")
-    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"<!doctype html>")
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
     latest = get(alice, "integrity/activity")[0]
     assert latest["event_type"] == "report.generated"
     export = alice.user.client.get(f"{alice.base}/integrity/chain").json()

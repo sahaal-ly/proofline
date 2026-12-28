@@ -15,7 +15,7 @@ from app.integrity import service as integrity
 from app.organisations import service as organisations
 from app.organisations.dependencies import Access, require_role
 from app.organisations.schemas import Role
-from app.reports import pdf
+from app.reports import html
 
 router = APIRouter(prefix="/organisations/{org_id}/reports", tags=["reports"])
 
@@ -33,7 +33,7 @@ def create(access: Editor, db: Db) -> Response:
     everything = [AssetRef(id=a.id, name=a.name) for a in repositories]
     active = [AssetRef(id=a.id, name=a.name) for a in repositories if a.active]
     now = datetime.now(UTC)
-    document = pdf.build(
+    document = html.build(
         organisations.get(db, org_id).name,
         now,
         head.head_hash if head else None,
@@ -49,9 +49,9 @@ def create(access: Editor, db: Db) -> Response:
     db.commit()
     return Response(
         document,
-        media_type="application/pdf",
+        media_type="text/html; charset=utf-8",
         headers={
-            "Content-Disposition": f'attachment; filename="proofline-{now:%Y%m%d-%H%M}.pdf"',
+            "Content-Disposition": f'attachment; filename="proofline-{now:%Y%m%d-%H%M}.html"',
             "X-Report-SHA256": digest,
         },
     )

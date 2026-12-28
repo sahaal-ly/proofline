@@ -271,7 +271,7 @@ describe("App", () => {
     expect(await screen.findByText("No findings are open.")).toBeTruthy();
     expect(await screen.findByText("No changes have been detected.")).toBeTruthy();
     expect(screen.getByText("No repositories are monitored.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Download PDF report" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download report" })).toBeNull();
   });
 
   it("offers a viewer no way to change a finding", async () => {

@@ -3,7 +3,7 @@ from fastapi import HTTPException
 
 from app.core import limits
 from app.drift import service
-from app.reports import pdf
+from app.reports import html
 
 
 def test_only_real_setting_changes_are_reported() -> None:
@@ -26,7 +26,7 @@ def test_expensive_requests_are_limited() -> None:
         limits.check("fixture-key", limit=3)
 
 
-def test_hostile_names_do_not_break_the_report() -> None:
+def test_hostile_names_are_escaped_in_the_report() -> None:
     from datetime import UTC, datetime
 
     from app.integrity.schemas import Report
@@ -36,4 +36,5 @@ def test_hostile_names_do_not_break_the_report() -> None:
         stored_checkpoints=0, anchored_to=None, problem_count=1, problems=[],
     )  # fmt: skip
     hostile = '<img src="http://attacker.example/x"/> <b>unclosed & "quoted"'
-    assert pdf.build(hostile, datetime.now(UTC), None, checked, [], [], []).startswith(b"%PDF")
+    report = html.build(hostile, datetime.now(UTC), None, checked, [], [], [])
+    assert b"<img" not in report and b"&lt;img" in report

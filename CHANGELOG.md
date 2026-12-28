@@ -29,7 +29,7 @@
 - Integrations screen.
 - Change detection between collections, chained and covered by verification.
 - Findings with severity, business impact, remediation and status; resolved only by evidence.
-- Dashboard, Findings and Changes screens; PDF report with its hash recorded on the chain.
+- Dashboard, Findings and Changes screens; HTML report with its hash recorded on the chain.
 - Rate limits on verification and report generation.
 
 ### Changed
