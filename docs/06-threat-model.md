@@ -32,3 +32,8 @@ can use it up for the others; registration and member invitation reveal whether 
 account (no email verification yet); a compromised host exposes keys and data; no MFA in the MVP; in-process
 rate limiting protects a single instance only; a database backup needs its own protection.
 Do not expose the MVP to the internet before the Phase 11 review.
+
+## Self-review, 2026-12-28 (not an independent audit)
+Tested: T1, T2, T3, T4, T6, T7, T8, T9 (text is escaped), T10, T11, T12, T13, T14, T16 (limits
+are per process). Open: T5 has static analysis but no fuzzing; T15 does not apply until an AI
+feature exists. The residual risks above still hold, so do not expose this to the internet.

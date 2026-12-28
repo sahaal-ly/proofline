@@ -24,6 +24,24 @@ function describe(detail: unknown): string {
   return "the request failed";
 }
 
+export async function download(path: string): Promise<void> {
+  const response = await fetch(`/api${path}`, {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrfToken() },
+  });
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null);
+    throw new ApiError(response.status, describe((data as { detail?: unknown } | null)?.detail));
+  }
+  const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1];
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name ?? "proofline-report.html";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -112,6 +130,7 @@ export type Control = {
   iso_refs: string[];
   severity: string;
   remediation: string;
+  business_impact: string;
   status: string;
   results: ControlResult[];
 };
@@ -123,3 +142,32 @@ export type TokenStatus = {
   expires_at: string | null;
   connected_at: string | null;
 };
+
+export type Finding = {
+  id: string;
+  asset_name: string;
+  control_id: string;
+  title: string;
+  severity: string;
+  business_impact: string;
+  remediation: string;
+  status: "open" | "in_progress" | "accepted" | "resolved";
+  note: string;
+  current_result: string;
+  reason: string;
+  evidence_ids: string[];
+  opened_at: string;
+  updated_at: string;
+};
+export type Drift = {
+  id: string;
+  asset_name: string;
+  evidence_type: string;
+  field: string;
+  before: unknown;
+  after: unknown;
+  before_evidence_id: string;
+  after_evidence_id: string;
+  detected_at: string;
+};
+export type Activity = { seq: number; event_type: string; occurred_at: string; automatic: boolean };

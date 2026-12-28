@@ -5,8 +5,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.config import get_settings
 from app.identity.dependencies import Db
-from app.integrity import report, service, signing
+from app.integrity import dependencies, report, service, signing
 from app.integrity.schemas import (
+    ActivityOut,
     ChainExport,
     CheckpointData,
     IntegrityOut,
@@ -51,7 +52,7 @@ def overview(access: AnyMember, db: Db) -> IntegrityOut:
 
 @router.post("/verify")
 def verify(body: VerifyRequest, access: AnyMember, db: Db) -> Report:
-    return report.verify(db, access.org_id, _public(), body.checkpoint)
+    return dependencies.verify_now(db, access.org_id, body.checkpoint)
 
 
 @router.post("/checkpoints", status_code=201)
@@ -68,6 +69,20 @@ def create_checkpoint(access: Editor, db: Db) -> CheckpointData:
     except IntegrityError:  # the same position was signed at the same moment
         db.rollback()
         raise HTTPException(409, "already signed; reload") from None
+
+
+@router.get("/activity")
+def activity(access: AnyMember, db: Db) -> list[ActivityOut]:
+    """The latest entries, without payloads."""
+    return [
+        ActivityOut(
+            seq=link.seq,
+            event_type=link.event_type,
+            occurred_at=link.occurred_at,
+            automatic=link.actor is None,
+        )
+        for link in reversed(service.links(db, access.org_id)[-15:])
+    ]
 
 
 @router.get("/chain")

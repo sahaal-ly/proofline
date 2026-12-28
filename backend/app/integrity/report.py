@@ -7,7 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.controls import service as controls
+from app.drift import service as drift
 from app.evidence import service as evidence
+from app.findings import service as findings
 from app.integrity import chain, service, signing
 from app.integrity.chain import Problem
 from app.integrity.models import Checkpoint
@@ -109,6 +111,33 @@ def _check_evaluations(
     return count, problems
 
 
+def _check_drift_and_findings(
+    db: Session, org_id: uuid.UUID, links: list[chain.Link]
+) -> list[Problem]:
+    drifted = {
+        str(link.payload.get("drift_id")): str(link.payload.get("drift_sha256"))
+        for link in links
+        if link.event_type == "drift.detected"
+    }
+    problems = []
+    for drift_id, digest in drift.digests(db, org_id):
+        if drifted.pop(drift_id, None) != digest:
+            problems.append(Problem("drift_changed", "a change record was altered or added"))
+    problems += [Problem("drift_missing", "a chained change record is gone") for _ in drifted]
+
+    # A finding must still say what the latest chain entry for it says.
+    latest = {
+        str(link.payload.get("finding_id")): {k: v for k, v in link.payload.items() if k != "note"}
+        for link in links
+        if link.event_type == "finding.changed"
+    }
+    for finding in findings.all_for(db, org_id):
+        if latest.pop(str(finding.id), None) != findings.fingerprint(finding):
+            problems.append(Problem("finding_changed", "a finding differs from its history"))
+    problems += [Problem("finding_missing", "a chained finding no longer exists") for _ in latest]
+    return problems
+
+
 def verify(
     db: Session,
     org_id: uuid.UUID,
@@ -128,6 +157,7 @@ def verify(
     problems += evidence_problems
     evaluations, evaluation_problems = _check_evaluations(db, org_id, links)
     problems += evaluation_problems
+    problems += _check_drift_and_findings(db, org_id, links)
 
     stored = checkpoints(db, org_id)
     anchored_to = None

@@ -56,3 +56,10 @@ class ChainExport(BaseModel):
     format: str
     org_id: str
     entries: list[dict[str, Any]]
+
+
+class ActivityOut(BaseModel):
+    seq: int
+    event_type: str
+    occurred_at: str
+    automatic: bool

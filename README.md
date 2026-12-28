@@ -7,29 +7,29 @@
 PROOFLINE aims to collect technical evidence, evaluate it against security controls with
 deterministic rules, and keep a verifiable history.
 
-> **Early development. Not usable for assessments and not production-ready.**
-> It reads GitHub repositories, checks ten controls and can detect changes to what it stored.
-> It has been run with a real token against one repository only: this one.
+> **First version of a personal project. Not audited, not for production or formal
+> assessments.** It reads GitHub repositories, checks ten controls, records what changes and
+> keeps a verifiable history. It has been run with a real token against one repository: this one.
+
+![Dashboard in a local test organisation with two public repositories](docs/screenshots/dashboard.jpg)
+
+![Findings for GitHub's public demo repository, octocat/Hello-World](docs/screenshots/findings.jpg)
 
 ![Evidence collected from this repository, shown in a test organisation](docs/screenshots/evidence.jpg)
 
 ![Control results for this repository](docs/screenshots/controls.jpg)
 
-![Token connection screen, in a test organisation](docs/screenshots/integrations.jpg)
-
 ![Verification after one record was deliberately edited in a throwaway database](docs/screenshots/integrity.jpg)
 
 ## Status
-| Works today | Planned |
+| Works today | Not built or not yet verified |
 |---|---|
-| Registration, sign-in, server-side sessions, CSRF protection, login rate limit | Testing against more repositories, including private ones and rulesets |
-| Organisations with `owner`, `analyst`, `viewer` roles | Drift detection |
-| Tenant isolation in the API and in PostgreSQL row-level security | Findings |
-| Evidence from public repositories, with SHA-256 hashes | Dashboard |
-| Hash-chained audit log, verification, signed checkpoints | Reports |
-| Ten deterministic controls | |
-| Encrypted read-only GitHub token | |
-| Scheduled collection | |
+| Accounts, organisations, roles, row-level security | Change detection tried on a real GitHub setting change (fixture-tested only) |
+| Evidence from GitHub with SHA-256 hashes, optional encrypted read-only token | Private repositories and rulesets on real data |
+| Hash-chained audit log, verification, signed checkpoints | Independent security review |
+| Ten deterministic controls, scheduled collection | TLS, MFA, email verification, password reset |
+| Change timeline, findings with severity and remediation | AI analyst |
+| Dashboard and HTML report | Integrations other than GitHub |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -78,6 +78,10 @@ on the sign-in screen.
 | `POST /api/organisations/{org_id}/integrity/verify` | Verify, optionally against a saved checkpoint |
 | `POST /api/organisations/{org_id}/integrity/checkpoints` | Sign the current position (owner, analyst) |
 | `GET /api/organisations/{org_id}/controls` | Current control results per repository |
+| `GET /api/organisations/{org_id}/findings` · `PATCH .../{finding_id}` | List findings; update status (owner, analyst) |
+| `GET /api/organisations/{org_id}/drift` | Changes between collections |
+| `GET /api/organisations/{org_id}/integrity/activity` | Latest audit entries |
+| `POST /api/organisations/{org_id}/reports` | Build an HTML report (owner, analyst) |
 | `GET`, `PUT`, `DELETE /api/organisations/{org_id}/github-token` | Token status; connect or remove (owner) |
 
 Writes by a signed-in user need the `X-CSRF-Token` header with the value of the

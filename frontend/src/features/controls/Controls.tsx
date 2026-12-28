@@ -2,26 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { Badge } from "../../components/Badge";
 import { Card, Problem, field } from "../../components/ui";
 import { api, type Control, type Organisation } from "../../lib/api";
 
 const STATUSES = ["FAIL", "NEEDS_REVIEW", "STALE_EVIDENCE", "NOT_TESTED", "PASS"];
-const TONE: Record<string, string> = {
-  PASS: "border-emerald-500/40 text-emerald-300",
-  FAIL: "border-red-500/40 text-red-300",
-  NEEDS_REVIEW: "border-amber-500/40 text-amber-300",
-  STALE_EVIDENCE: "border-amber-500/40 text-amber-300",
-  NOT_TESTED: "border-zinc-700 text-zinc-400",
-};
-
-function Badge({ status }: { status: string }) {
-  return (
-    <span className={`rounded border px-2 py-0.5 text-xs ${TONE[status] ?? TONE.NOT_TESTED}`}>
-      {status.replaceAll("_", " ")}
-    </span>
-  );
-}
-
 export function Controls({ organisation }: { organisation: Organisation }) {
   const [only, setOnly] = useState("");
   const controls = useQuery({
@@ -44,7 +29,7 @@ export function Controls({ organisation }: { organisation: Organisation }) {
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {STATUSES.map((status) => (
               <span key={status} className="flex items-center gap-1.5 text-sm">
-                <Badge status={status} />
+                <Badge value={status} />
                 {all.filter((c) => c.status === status).length}
               </span>
             ))}
@@ -72,7 +57,7 @@ export function Controls({ organisation }: { organisation: Organisation }) {
           <div className="flex flex-wrap items-center gap-3">
             <h3 className="text-sm font-medium">{control.title}</h3>
             <span className="ml-auto">
-              <Badge status={control.status} />
+              <Badge value={control.status} />
             </span>
           </div>
           <p className="mt-1 text-xs text-zinc-500">Annex A {control.iso_refs.join(", ")}</p>
@@ -84,7 +69,7 @@ export function Controls({ organisation }: { organisation: Organisation }) {
                 <li key={result.asset_id} className="border-t border-zinc-800 py-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="break-all">{result.asset_name}</span>
-                    <Badge status={result.status} />
+                    <Badge value={result.status} />
                     {result.last_determinate_status && (
                       <span className="text-xs text-zinc-500">
                         was {result.last_determinate_status.replaceAll("_", " ")}
