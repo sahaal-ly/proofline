@@ -3,8 +3,7 @@
 Last updated: 2026-12-28
 
 ## Current phase
-Phases 8-11 built. Phase 8 still needs a real setting change to be observed. Phase 12
-(tagged release) not started.
+Phases 8-11 complete. Phase 12 (tagged release) not started.
 
 ## Completed
 - Phase 1: design (approved).
@@ -22,7 +21,6 @@ Phases 8-11 built. Phase 8 still needs a real setting change to be observed. Pha
 - Phase 11: rate limits on verification and reports, scans, threat model review (self-review).
 
 ## Incomplete
-- A real GitHub setting change producing a drift event and a finding.
 - Phase 12: `v0.1.0` release.
 - AI analyst (after MVP).
 
@@ -57,6 +55,10 @@ None known.
 - Fresh throwaway stack: two public repositories collected, findings opened, one updated in
   the browser, report generated through the API.
 
+Real change test (2026-12-28, `sahaal-ly/proofline`): allowing Actions to approve pull requests
+produced a change record and a PL-GH-09 finding; turning it off again produced a second change
+record and resolved the finding.
+
 ## Decisions
 - GitHub-only MVP, modular monolith, cookie sessions, fine-grained token first.
 - The API uses a database role that row-level security applies to.
@@ -72,4 +74,4 @@ None known.
 - Product name needs a check before public launch.
 
 ## Next milestone
-Observe a real setting change, then release `v0.1.0`.
+Release `v0.1.0`.
