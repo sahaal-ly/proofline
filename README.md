@@ -24,12 +24,12 @@ deterministic rules, and keep a verifiable history.
 ## Status
 | Works today | Not built or not yet verified |
 |---|---|
-| Accounts, organisations, roles, row-level security | A tagged release |
-| Evidence from GitHub with SHA-256 hashes, optional encrypted read-only token | Private repositories and rulesets on real data |
-| Hash-chained audit log, verification, signed checkpoints | Independent security review |
-| Ten deterministic controls, scheduled collection | TLS, MFA, email verification, password reset |
-| Change timeline, findings with severity and remediation | AI analyst |
-| Dashboard and HTML report | Integrations other than GitHub |
+| Accounts, organisations, roles, row-level security | Private repositories and rulesets on real data |
+| Evidence from GitHub with SHA-256 hashes, optional encrypted read-only token | Independent security review |
+| Hash-chained audit log, verification, signed checkpoints | TLS, MFA, email verification, password reset |
+| Ten deterministic controls, scheduled collection | AI analyst |
+| Change timeline, findings with severity and remediation | Integrations other than GitHub |
+| Dashboard and HTML report |  |
 
 Details: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
