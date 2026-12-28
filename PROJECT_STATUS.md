@@ -3,7 +3,7 @@
 Last updated: 2026-12-28
 
 ## Current phase
-Phases 8-11 complete. Phase 12 (tagged release) not started.
+Phases 1-12 complete: `v0.1.0` released.
 
 ## Completed
 - Phase 1: design (approved).
@@ -21,7 +21,6 @@ Phases 8-11 complete. Phase 12 (tagged release) not started.
 - Phase 11: rate limits on verification and reports, scans, threat model review (self-review).
 
 ## Incomplete
-- Phase 12: `v0.1.0` release.
 - AI analyst (after MVP).
 
 ## Known limitations
@@ -74,4 +73,4 @@ record and resolved the finding.
 - Product name needs a check before public launch.
 
 ## Next milestone
-Release `v0.1.0`.
+Test against private repositories and rulesets on real data.
