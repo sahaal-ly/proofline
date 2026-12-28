@@ -12,6 +12,10 @@ class Control:
     remediation: str
     rule_version: int = 1
 
+    @property
+    def business_impact(self) -> str:
+        return IMPACT[self.id]
+
 
 CONTROLS = (
     Control(
@@ -89,3 +93,16 @@ CONTROLS = (
         "Replace tags such as @v4 with the full 40-character commit SHA.",
     ),
 )
+
+IMPACT = {
+    "PL-GH-01": "Code can reach the main branch with no review or record of why.",
+    "PL-GH-02": "One person can introduce a harmful change without a second pair of eyes.",
+    "PL-GH-03": "Broken or unsafe code can be merged without any automated test.",
+    "PL-GH-04": "History can be rewritten or the branch deleted, losing work and evidence.",
+    "PL-GH-05": "Passwords or keys can be committed and exposed before anyone notices.",
+    "PL-GH-06": "A leaked credential may still be usable by an attacker.",
+    "PL-GH-07": "Known vulnerable dependencies stay in the product past the agreed time.",
+    "PL-GH-08": "Flaws in the code itself can go unnoticed.",
+    "PL-GH-09": "A compromised build step could change code or approve its own work.",
+    "PL-GH-10": "A moved tag could silently replace a build tool with a malicious one.",
+}

@@ -27,6 +27,10 @@
 - Token-only collection (`github-token/1`) so all ten controls have rules.
 - Scheduled collection by a new `worker` service (every 12 hours by default).
 - Integrations screen.
+- Change detection between collections, chained and covered by verification.
+- Findings with severity, business impact, remediation and status; resolved only by evidence.
+- Dashboard, Findings and Changes screens; PDF report with its hash recorded on the chain.
+- Rate limits on verification and report generation.
 
 ### Changed
 - When a repository cannot be read, controls now say so instead of asking for a token.

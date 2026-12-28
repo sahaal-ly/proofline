@@ -85,10 +85,11 @@ def evaluate_run(
     actor_id: uuid.UUID | None,
     asset_id: uuid.UUID,
     run_id: uuid.UUID,
-) -> None:
+) -> list[tuple[str, str]]:
     """Add one evaluation per control to the session; the caller commits."""
     records = evidence.for_run(db, org_id, run_id)
     now = datetime.now(UTC)
+    results = []
     for control in CONTROLS:
         result, ids = judge(control, records)
         times = [r.collected_at for r in records if str(r.id) in ids]
@@ -108,6 +109,8 @@ def evaluate_run(
         db.add(evaluation)
         payload = {"evaluation_id": str(evaluation.id), "evaluation_sha256": _digest(evaluation)}
         integrity.append(db, org_id, "evaluation.recorded", actor_id, payload)
+        results.append((control.id, str(result.status)))
+    return results
 
 
 def digests(db: Session, org_id: uuid.UUID) -> Iterator[tuple[str, str]]:
@@ -173,6 +176,7 @@ def overview(db: Session, org_id: uuid.UUID, assets: list[AssetRef]) -> list[Con
                 iso_refs=list(control.iso_refs),
                 severity=control.severity,
                 remediation=control.remediation,
+                business_impact=control.business_impact,
                 status=worst([r.status for r in results]),
                 results=results,
             )

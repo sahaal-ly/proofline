@@ -111,6 +111,31 @@ def for_run(db: Session, org_id: uuid.UUID, run_id: uuid.UUID) -> list[RunRecord
     ]
 
 
+def previous(
+    db: Session, org_id: uuid.UUID, asset_id: uuid.UUID, current: RunRecord
+) -> RunRecord | None:
+    """The last successful record of the same kind before this one."""
+    query = (
+        select(Evidence)
+        .where(
+            Evidence.org_id == org_id,
+            Evidence.asset_id == asset_id,
+            Evidence.evidence_type == current.evidence_type,
+            Evidence.outcome == "collected",
+            Evidence.collected_at < current.collected_at,
+        )
+        .order_by(Evidence.collected_at.desc())
+        .limit(1)
+        .execution_options(populate_existing=True)
+    )
+    r = db.execute(query).scalar_one_or_none()
+    if r is None:
+        return None
+    return RunRecord(
+        r.id, r.evidence_type, r.outcome, r.normalised, r.collected_at, not _changed(r)
+    )
+
+
 def check_all(db: Session, org_id: uuid.UUID) -> Iterator[Checked]:
     """Recompute every record's hashes from what the database holds now."""
     query = (

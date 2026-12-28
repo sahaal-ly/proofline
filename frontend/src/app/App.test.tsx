@@ -256,4 +256,37 @@ describe("App", () => {
       ),
     );
   });
+
+  it("shows real counts and empty states on the dashboard, with no report for viewers", async () => {
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/controls": [200, []],
+      "/api/organisations/o1/findings": [200, []],
+      "/api/organisations/o1/drift?limit=5": [200, []],
+      "/api/organisations/o1/repositories": [200, []],
+      "/api/organisations/o1/github-token": [200, { connected: false }],
+      "/api/organisations/o1/integrity/activity": [200, []],
+    });
+    show("/");
+    expect(await screen.findByText("No findings are open.")).toBeTruthy();
+    expect(await screen.findByText("No changes have been detected.")).toBeTruthy();
+    expect(screen.getByText("No repositories are monitored.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Download PDF report" })).toBeNull();
+  });
+
+  it("offers a viewer no way to change a finding", async () => {
+    fixtureApi({
+      ...signedIn,
+      "/api/organisations/o1/findings": [
+        200,
+        [{ id: "f1", asset_name: "fixture/repo", control_id: "PL-GH-01", title: "Fixture finding",
+           severity: "high", business_impact: "Fixture impact.", remediation: "Fixture fix.",
+           status: "open", note: "", current_result: "FAIL", reason: "Fixture reason.",
+           evidence_ids: [], opened_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }],
+      ],
+    });
+    show("/findings");
+    expect(await screen.findByText("Fixture impact.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
 });

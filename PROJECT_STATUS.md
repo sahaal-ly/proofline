@@ -1,9 +1,10 @@
 # Project status
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Current phase
-Phase 7, token-based GitHub integration and scheduling: **complete** for one public repository.
+Phases 8-11 built. Phase 8 still needs a real setting change to be observed. Phase 12
+(tagged release) not started.
 
 ## Completed
 - Phase 1: design (approved).
@@ -14,9 +15,15 @@ Phase 7, token-based GitHub integration and scheduling: **complete** for one pub
 - Phase 6: rules engine, ten controls (five automated), chained results, Controls screen.
 - Phase 7: encrypted token, token collector and rules for all ten controls, worker.
 
+- Phase 8: drift detection and findings.
+- Phase 9: dashboard, findings and change screens.
+- Phase 10: PDF report (planned as HTML in the design; PDF chosen instead).
+- Phase 11: rate limits on verification and reports, scans, threat model review (self-review).
+
 ## Incomplete
-- Phases 8-12: drift,
-  findings, dashboard, reports, security review, release.
+- A real GitHub setting change producing a drift event and a finding.
+- Phase 12: `v0.1.0` release.
+- AI analyst (after MVP).
 
 ## Known limitations
 - The token checks have run against one public repository only; private repositories and
@@ -28,7 +35,9 @@ Phase 7, token-based GitHub integration and scheduling: **complete** for one pub
 - A crash can leave a run marked `running`. Expired tokens are not warned about in advance.
 - No per-organisation control settings. Evidence older than 24 hours reads as stale.
 - Verification runs on demand inside the web request and reads all of an organisation's
-  evidence; it is not rate limited.
+  evidence. It is limited to 10 a minute per organisation, in one process only.
+- Findings and reports have no pagination. A change is found only if it is still there at
+  the next collection. The PDF cannot show characters outside Latin-1.
 - Signing key and database are on the same machine; no key rotation.
 - Truncation or a full rewrite is only detected against a checkpoint saved elsewhere.
 - Unauthenticated GitHub limit: 60 requests an hour, shared by all organisations.
@@ -40,10 +49,12 @@ Phase 7, token-based GitHub integration and scheduling: **complete** for one pub
 ## Known bugs
 None known.
 
-## Test results (local, 2026-12-27)
-- Backend: 162 passed; ruff and mypy clean. Frontend: 18 passed.
-- Real run on `sahaal-ly/proofline` with a read-only token: 9 controls PASS. PL-GH-02 FAIL,
-  because a solo maintainer cannot approve their own pull request.
+## Test results (local, 2026-12-28)
+- Backend: 179 passed against PostgreSQL; ruff and mypy clean. Frontend: 20 passed.
+- `pip-audit`, `npm audit`, `gitleaks`: nothing found. `bandit`: 5 notes, reviewed as false
+  positives (label strings, a type assert, a `SafeLoader` subclass, XML escaping only).
+- Fresh throwaway stack: two public repositories collected, findings opened, one updated in
+  the browser, PDF report generated through the API.
 
 ## Decisions
 - GitHub-only MVP, modular monolith, cookie sessions, fine-grained token first.
@@ -60,4 +71,4 @@ None known.
 - Product name needs a check before public launch.
 
 ## Next milestone
-Phase 8: drift detection and findings.
+Observe a real setting change, then release `v0.1.0`.
